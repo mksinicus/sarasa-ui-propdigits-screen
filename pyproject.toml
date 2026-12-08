@@ -1,0 +1,18 @@
+[project]
+name = "sarasa-ui-android-metrics"
+version = "1.0.43.5"
+description = "Patch Sarasa Ui PropDigits vertical metrics to match Android/Roboto layout"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Marcus K. Zhong (mksinicus)" }]
+keywords = ["font", "android", "metrics", "sarasa", "fonttools"]
+dependencies = [
+    "fonttools>=4.40",
+    "pillow>=9",
+]
+
+[tool.uv]
+# scripts/ 是工具脚本集合，不是可安装包：uv sync 只装依赖，不构建本项目
+package = false

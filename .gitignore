@@ -1,0 +1,12 @@
+# Built fonts and verification reports: distributed via GitHub Releases
+out/
+
+# Reference fonts used only by verify.py
+assets/
+
+# Local environments and caches
+.venv/
+__pycache__/
+*.pyc
+*.bak
+*.7z
