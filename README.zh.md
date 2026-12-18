@@ -96,15 +96,16 @@ English version: [README.md](README.md)
 ```
 uv sync
 uv run python -m zipfile -e assets/upstream.zip assets/upstream
-uv run python scripts/build_variants.py assets/upstream --out out --zip
+uv run python scripts/build_variants.py assets/upstream --out out
 ```
 
-`build_variants.py` 逐变体打补丁（`--bbox ink`、`--set-family "Sarasa Ui VF PD Screen <变体>"`），
+`build_variants.py` 逐变体打补丁（`--set-family "Sarasa Ui VF PD Screen <变体>"`），
 再逐变体跑 `verify.py`，把报告合并为 `out/metrics-report.md`，写出 `out/SHA256SUMS.txt` 与
-`out/preview-<变体>.png`。加 `--zip` 会按上游的方式在 `out/dist/` 打包：每个变体一个
-`Sarasa-Ui-VF-PD-Screen-<变体>-TTF-<version>.zip`（含该变体 2 个 TTF、变体报告、预览图、
-`SHA256SUMS.txt` 与许可证），另有一个全变体合集包 `Sarasa-Ui-VF-PD-Screen-TTF-<version>.zip`，
-`<version>` 取自 `pyproject.toml`。`--variants SC,TC` 可只构建部分变体。
+`out/preview-<变体>.png`。打包是独立步骤：`uv run python scripts/package_variants.py assets/upstream --out out`
+会在 `out/dist/` 生成每个变体一个 `Sarasa-Ui-VF-PD-Screen-<变体>-TTF-<version>.zip`
+（含该变体 2 个 TTF、变体报告、预览图、`SHA256SUMS.txt` 与许可证），以及全变体合集包
+`Sarasa-Ui-VF-PD-Screen-TTF-<version>.zip`，`<version>` 取自 `pyproject.toml`。
+`--variants SC,TC` 可只构建部分变体。测试构建只用 `--variants SC`，且不打包。
 
 单字体 / 手动方式：
 

@@ -20,7 +20,6 @@ import os
 import re
 import subprocess
 import sys
-import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -158,74 +157,6 @@ def merge_reports(out_dir, regions):
     return ok
 
 
-def make_zip(out_dir, regions, upstream):
-    """按上游的打包方式：每个地区一个包，外加一个全地区合集包。
-
-    地区包：该地区正/斜体 2 个 TTF + 该地区报告 + 预览图 + SHA256SUMS.txt + 许可证/NOTICE。
-    合集包：全部地区的 TTF + 合并报告 + 全部预览 + SHA256SUMS.txt + 许可证/NOTICE。
-    """
-    root = os.path.dirname(HERE)
-    dist = os.path.join(out_dir, "dist")
-    os.makedirs(dist, exist_ok=True)
-    prefix = "Sarasa-Ui-VF-PD-Screen"
-    if CONFIG:
-        prefix = CONFIG.get("package", {}).get("name_prefix", prefix)
-    notice = os.path.join(upstream, "NOTICE.md")
-    licenses = [(nm, os.path.join(root, nm)) for nm in ("LICENSE", "LICENSE-Sarasa")
-                if os.path.exists(os.path.join(root, nm))]
-
-    def add_common(z):
-        for nm, p in licenses:
-            z.write(p, nm)
-        if os.path.exists(notice):
-            z.write(notice, "NOTICE.md")
-
-    selected = []
-    for region in regions:
-        for nm in expected_names(region):
-            if os.path.exists(os.path.join(out_dir, nm)):
-                selected.append(nm)
-    sums = "".join("%s  %s\n" % (sha256(os.path.join(out_dir, nm)), nm) for nm in selected)
-
-    combined = os.path.join(dist, "%s-TTF-%s.zip" % (prefix, VERSION))
-    with zipfile.ZipFile(combined, "w", zipfile.ZIP_DEFLATED) as z:
-        for nm in selected:
-            z.write(os.path.join(out_dir, nm), nm)
-        p = os.path.join(out_dir, "metrics-report.md")
-        if os.path.exists(p):
-            z.write(p, "metrics-report.md")
-        z.writestr("SHA256SUMS.txt", sums)
-        for region in regions:
-            png = os.path.join(out_dir, "preview-%s.png" % region)
-            if os.path.exists(png):
-                z.write(png, os.path.basename(png))
-        add_common(z)
-    print("[*] %s" % combined)
-
-    made = [combined]
-    for region in regions:
-        files = expected_names(region)
-        missing = [nm for nm in files if not os.path.exists(os.path.join(out_dir, nm))]
-        if missing:
-            print("  ! 跳过 %s 变体包，缺少 %s" % (region, ", ".join(missing)), file=sys.stderr)
-            continue
-        path = os.path.join(dist, "%s-%s-TTF-%s.zip" % (prefix, region, VERSION))
-        region_sums = "".join("%s  %s\n" % (sha256(os.path.join(out_dir, nm)), nm)
-                              for nm in files)
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-            for nm in files:
-                z.write(os.path.join(out_dir, nm), nm)
-            for extra in ("metrics-report-%s.md" % region, "preview-%s.png" % region):
-                p = os.path.join(out_dir, extra)
-                if os.path.exists(p):
-                    z.write(p, extra)
-            z.writestr("SHA256SUMS.txt", region_sums)
-            add_common(z)
-        print("[*] %s" % path)
-        made.append(path)
-    return made
-
-
 def main(argv=None):
     global CONFIG
     ap = argparse.ArgumentParser(description="批量构建六个变体 VF 度量补丁字体")
@@ -239,7 +170,6 @@ def main(argv=None):
     ap.add_argument("--bbox", choices=("ink", "roboto", "keep", "source_font"), default=None)
     ap.add_argument("--no-verify", action="store_true", help="跳过 verify/报告/预览")
     ap.add_argument("--no-preview", action="store_true", help="校验但不出预览图")
-    ap.add_argument("--zip", action="store_true", help="额外打包 out/dist/*.zip")
     args = ap.parse_args(argv)
 
     CFG_PATH = args.config
@@ -298,8 +228,6 @@ def main(argv=None):
     names = write_sums(args.out)
     if not args.no_verify:
         merge_reports(args.out, regions)
-    if args.zip:
-        make_zip(args.out, regions, args.upstream)
 
     print("")
     print("== 汇总：%d 个变体，%d 个 TTF ==" % (len(regions), len(names)))

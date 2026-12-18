@@ -53,6 +53,3 @@ head_box_max_em = 1.6
 reference_label = "MiSans VF"
 reference_top_em = 1.044
 reference_bottom_em = 0.282
-
-[package]
-name_prefix = "Sarasa-Ui-VF-PD-Screen-test"

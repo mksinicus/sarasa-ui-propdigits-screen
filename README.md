@@ -104,17 +104,17 @@ Download the upstream **VF** (variable-font) package — not the static ones —
 ```
 uv sync
 uv run python -m zipfile -e assets/upstream.zip assets/upstream
-uv run python scripts/build_variants.py assets/upstream --out out --zip
+uv run python scripts/build_variants.py assets/upstream --out out
 ```
 
-`build_variants.py` patches each variant (`--bbox ink`, `--set-family "Sarasa Ui VF PD Screen <variant>"`),
+`build_variants.py` patches each variant (`--set-family "Sarasa Ui VF PD Screen <variant>"`),
 runs `verify.py` per variant, merges the reports into `out/metrics-report.md`, writes
-`out/SHA256SUMS.txt` and per-variant `out/preview-<variant>.png`. With `--zip` it also packages
-`out/dist/` the way upstream does: one zip per variant
-(`Sarasa-Ui-VF-PD-Screen-<variant>-TTF-<version>.zip`, containing the two TTFs, that variant's report,
-preview, `SHA256SUMS.txt` and licenses) plus the all-variants combined
+`out/SHA256SUMS.txt` and per-variant `out/preview-<variant>.png`. Packaging is a separate step:
+run `uv run python scripts/package_variants.py assets/upstream --out out` to create `out/dist/`
+with one zip per variant (`Sarasa-Ui-VF-PD-Screen-<variant>-TTF-<version>.zip`, containing the two
+TTFs, that variant's report, preview, `SHA256SUMS.txt` and licenses) plus the all-variants combined
 `Sarasa-Ui-VF-PD-Screen-TTF-<version>.zip`, where `<version>` comes from `pyproject.toml`. Use
-`--variants SC,TC` to build a subset.
+`--variants SC,TC` to build a subset. Test builds use `--variants SC` only and are never packaged.
 
 Single font / manual use:
 
