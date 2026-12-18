@@ -1,4 +1,4 @@
-# 配置文档（test 分支：度量恢复 main 原版；fvar 用 MiSans 轴并重映射；名称带 test）
+# 配置文档（test 分支：head 以外的垂直度量恢复上游原值；fvar 用 MiSans 轴并重映射；名称带 test）
 # 所有“数据调整”都在这里，脚本运行时才读取；改数字不用改 Python 代码。
 
 [schema]
@@ -13,13 +13,13 @@ reference_font = "assets/Roboto.ttf"
 set_win = false
 
 [metrics.hhea]
-ascender = 0.927734375   # 1900 / 2048，与 main 一致
-descender = -0.244140625  # -500 / 2048
+ascender = 0.969       # 上游原值 969 / 1000
+descender = -0.241     # 上游原值 -241 / 1000
 lineGap = 0.0
 
 [metrics.os2_typo]
-ascender = 0.927734375
-descender = -0.244140625
+ascender = 0.968       # 上游原值 968 / 1000
+descender = -0.241     # 上游原值 -241 / 1000
 lineGap = 0.0
 
 [metrics.head_box]
