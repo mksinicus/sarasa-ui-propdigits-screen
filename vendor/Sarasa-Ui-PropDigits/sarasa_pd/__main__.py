@@ -106,6 +106,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_docs = sub.add_parser("docs", allow_abbrev=False, help="按 spec.toml 同步 README 与 docs/ 中的规格表格")
     p_docs.add_argument("--check", action="store_true", help="只核对、不写入，有不一致时返回 1")
 
+    p_mi = sub.add_parser("mi", allow_abbrev=False, help="从正常 SC upright VF 派生 Mi 字重轴变体")
+    p_mi.add_argument("--input", type=Path, required=True, help="正常 Sarasa Ui VF PropDigits SC upright VF")
+    p_mi.add_argument("--out", type=Path, default=None, help="输出文件（默认与输入同目录的 spec.mi.filename）")
+    p_mi.add_argument("--region", default="SC", help="地区（当前测试阶段只支持 SC）")
+
     return parser
 
 
@@ -555,6 +560,18 @@ def _cmd_docs(args: argparse.Namespace, spec: Spec) -> int:
     return 0
 
 
+def _cmd_mi(args: argparse.Namespace, spec: Spec) -> int:
+    from .mi import build_mi_vf
+
+    out = args.out or (args.input.resolve().parent / spec.mi.filename)
+    res = build_mi_vf(args.input, out, region=args.region, spec=spec)
+    print(f"Mi VF: {res['output']}")
+    print(f"gvar: {res['gvar']}")
+    print(f"VarStores: {res['varstores']}")
+    print(f"names: {res['names']}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -589,6 +606,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error(str(err))
     if args.command == "docs":
         return _cmd_docs(args, spec)
+    if args.command == "mi":
+        return _cmd_mi(args, spec)
     raise SystemExit(f"未知子命令：{args.command!r}")
 
 

@@ -59,6 +59,21 @@ class DifferenceSpec:
 
 
 @dataclass(frozen=True)
+class MiInstance:
+    name: str
+    value: float
+
+
+@dataclass(frozen=True)
+class MiSpec:
+    family: str
+    filename: str
+    axis: tuple[float, float, float]
+    anchors: tuple[tuple[float, float], ...]
+    instances: tuple[MiInstance, ...]
+
+
+@dataclass(frozen=True)
 class Spec:
     version: str
     previous_version: str
@@ -109,6 +124,7 @@ class Spec:
     ots_sha256: dict[str, str]
     source_tags: dict[str, str]
     differences: tuple[DifferenceSpec, ...]
+    mi: MiSpec
 
     def opentype_version(self) -> str:
         return opentype_version(self.version)
@@ -269,6 +285,18 @@ def load_spec(path: Path = SPEC_PATH) -> Spec:
         for item in raw["differences"]
     )
 
+    mi_raw = raw["mi"]
+    mi = MiSpec(
+        family=mi_raw["family"],
+        filename=mi_raw["filename"],
+        axis=tuple(float(x) for x in mi_raw["axis"]),
+        anchors=tuple((float(a), float(b)) for a, b in mi_raw["anchors"]),
+        instances=tuple(
+            MiInstance(name=item["name"], value=float(item["value"]))
+            for item in mi_raw["instances"]
+        ),
+    )
+
     return Spec(
         version=proj["version"],
         previous_version=proj["previous_version"],
@@ -320,6 +348,7 @@ def load_spec(path: Path = SPEC_PATH) -> Spec:
             "sarasa": srcs["sarasa_tag"],
         },
         differences=differences,
+        mi=mi,
     )
 
 

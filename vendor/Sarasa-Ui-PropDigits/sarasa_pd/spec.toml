@@ -2,9 +2,9 @@
 # 构建、验证、对照与文档表格均从此文件读取，不手工分头维护。
 
 [project]
-version = "1.0.43.5"
-previous_version = "1.0.43.4"
-sarasa_version = "1.0.43"
+version = "1.0.44"
+previous_version = "1.0.43.5"
+sarasa_version = "1.0.44"
 vendor_id = "MRDK"
 # 固定写入 head.modified 的默认时间（可用环境变量 SOURCE_DATE_EPOCH 覆盖）
 head_modified_utc = "2026-11-25T00:00:00Z"
@@ -253,7 +253,7 @@ own_vertical_features = ["vert", "vrt2"]
 source_han_tag = "2.005R"
 inter_tag = "v4.1"
 shanggu_tag = "1.028"
-sarasa_tag = "v1.0.43"
+sarasa_tag = "v1.0.44"
 node_version = "v26.12.1"
 ots_version = "9.3.0"
 
@@ -273,30 +273,30 @@ url = "https://github.com/GuiWonder/Shanggu/releases/download/1.028/ShangguSansV
 sha256 = "31b207a05332196ff444114d66de1c7b622d3a7244ec15a2485e8d0844cb1984"
 
 [sources.archives.sarasa_ui_unhinted_all]
-filename = "SarasaUi-TTF-Unhinted-1.0.43.7z"
-url = "https://github.com/be5invis/Sarasa-Gothic/releases/download/v1.0.43/SarasaUi-TTF-Unhinted-1.0.43.7z"
-sha256 = "c17173820f91ecd774ed484eb6ea7689fc14fbef0f6740e9d7a23e265dd83354"
+filename = "SarasaUi-TTF-Unhinted-1.0.44.7z"
+url = "https://github.com/be5invis/Sarasa-Gothic/releases/download/v1.0.44/SarasaUi-TTF-Unhinted-1.0.44.7z"
+sha256 = "7aa23168107b018a66df76cc95728415543e6b585adc3bb7dc9c7832acc972a7"
 
 [sources.archives.sarasa_ui_hinted_all]
-filename = "SarasaUi-TTF-1.0.43.7z"
-url = "https://github.com/be5invis/Sarasa-Gothic/releases/download/v1.0.43/SarasaUi-TTF-1.0.43.7z"
-sha256 = "980a4fc33c95f1a65494612f508d76ad1892c9d20e76078692013b22c153bf30"
+filename = "SarasaUi-TTF-1.0.44.7z"
+url = "https://github.com/be5invis/Sarasa-Gothic/releases/download/v1.0.44/SarasaUi-TTF-1.0.44.7z"
+sha256 = "3f3e0667217ad24ef7bd1d46b1a9b6c459c323e72c7e56f13803a015c72e752d"
 
 [sources.sarasa_ui_unhinted_sha256]
-CL = "30dbf87fe1a975c5caa2cc4ff40df01bd91eac075ee2ccaf62af871044c07aa4"
-SC = "1b55231dc382ac78933ba54fda493c1c14b7f4203d4b2df536de397e345b685d"
-TC = "10c34d46b38e18ca8afcce951f2ba84e6d72646521517315057ab13139c21cb7"
-HC = "abd648ea42ff1537d9046061bdf9c29a4b24f3f0231054793bdecc0dc8fe5ac9"
-J = "ac0594f969748d34418c0aae472f3cdb8bb002423312120a270966b6457f2e65"
-K = "e0c90a24f8a4d32345040f6721cd26748a65f30f0f746c787d3e9f34854dd360"
+CL = "26227e2f2d45704251b138cdde878b817dc80a37cdc89d59f4ecc451ecbbfa9a"
+SC = "a676ed879fe1d7dac33d5f7e0e84007a4e9469fa32604b0bd2899891f25423e5"
+TC = "a49f142018062ceafe5230c233b7ce6a08ff935b379296c4323b525b9b23c595"
+HC = "29583e0bb214cdb357cb623459036b03b4be29b20b448dab7de1ed3ce298b205"
+J = "90731d67e02211b0a6cedacb3e2882da152199ca8b4aeb7163f5a5bc2981c880"
+K = "38d72e7c1c3fea097421fa6ba97e51679331c34ceb0ebce5a4a8039b31082eef"
 
 [sources.sarasa_ui_hinted_sha256]
-CL = "2a7eb5b7422fa2a372e098d1e6e399213609cc40b9d510e1e8f8dc19667bce79"
-SC = "3dc0f534b2cfa5f98b58a574948d3e3f9eb140600bd738f259c3d077acb2de66"
-TC = "bcdea1645e70abf36215a871895e15f49064ab80d1890e28d761521e59b15ee8"
-HC = "303ba44f8a2ce221c55ebe48129ae4def010627b770c7636c16654407cde669c"
-J = "e9fc510c63d958ac8b4a25a24fd6f7d1eb18440a3b8dfb501222e99daeee2203"
-K = "017e47e1ddcf8ced80cef8d0d873371cc4a1baa09c7f45511f9928d64648770c"
+CL = "f3a88fdfcb9719a615dc6e8709cc658e2d71acaa015edac02d1801f06d3aab7d"
+SC = "690fcaa6f872fcde520268c307cca6c37993223fadf6c9ff128bdb74c1fc92d2"
+TC = "fa8e42929b9f024725dafca4926a19ddfe49b70e47dc6ae707930ae2f0f01e63"
+HC = "f7f5a71a58edefb2dabf0380e830183727827b69a068aaf73b41789266059625"
+J = "c28c713fcedd3b3b4e02feba8afc713e7abe84a9311c620df2f923072842b9da"
+K = "a628ca0cea229c7112902d23a56f5d753978f36fe8e6657db89cd85791dff5f8"
 
 [sources.node_sha256]
 "win-x64-zip" = "b3efd5c70cba3308ed46e7e699a9b8aac075bbc6b027fcb39c84c31acc25e2b4"
@@ -401,3 +401,58 @@ id = "upstream-inherited"
 kind = "upstream_inherited"
 title = "继承自上游且解释得通的细节"
 basis = "包括 Ģ、加泰罗尼亚语 l·l、DFLT 无 CJK 语言系统、latn/CAT·MOL·ROM 路由、win 度量 968/241 与 hhea.ascender 969、由 〱〲 决定的 head 上下界（1323 / -549）、U+22EF 与 OS/2 码页 bit 31。"
+
+# Mi 变体：MiSans 兼容 wght 轴（150–700，默认 330），把轴映射直接烘焙进 gvar/VarStore，不写 avar。
+[mi]
+family = "Sarasa Ui PD VF Mi"
+filename = "Sarasa-Ui-PD-VF-Mi[wght].ttf"
+axis = [150.0, 330.0, 700.0]
+# [Mi 轴设计值, Sarasa 公开轴设计值]
+anchors = [
+  [150.0, 200.0],
+  [250.0, 300.0],
+  [330.0, 400.0],
+  [450.0, 600.0],
+  [700.0, 700.0],
+]
+
+[[mi.instances]]
+name = "Thin"
+value = 150.0
+
+[[mi.instances]]
+name = "ExtraLight"
+value = 200.0
+
+[[mi.instances]]
+name = "Light"
+value = 250.0
+
+[[mi.instances]]
+name = "Normal"
+value = 305.0
+
+[[mi.instances]]
+name = "Regular"
+value = 330.0
+
+[[mi.instances]]
+name = "Medium"
+value = 380.0
+
+[[mi.instances]]
+name = "Demibold"
+value = 450.0
+
+[[mi.instances]]
+name = "Semibold"
+value = 520.0
+
+[[mi.instances]]
+name = "Bold"
+value = 630.0
+
+[[mi.instances]]
+name = "Heavy"
+value = 700.0
+

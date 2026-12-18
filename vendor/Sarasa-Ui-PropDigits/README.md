@@ -104,14 +104,14 @@ python -E -s -X utf8 -m unittest discover -s tests
 | `source_han_vf` | CJK 可变字体基底 | `SourceHanSans-VF-2.005R.zip` | `e5944ea725387840…` |
 | `inter` | 西文与数字可变字体 | `Inter-4.1.zip` | `9883fdd4a49d4fb6…` |
 | `shanggu_vf` | CL 传统旧字形覆盖 | `ShangguSansVF_TTFs-1.028.7z` | `31b207a05332196f…` |
-| `sarasa_ui_cl` | CL 只读参照（默认按需下载） | `SarasaUiCL-TTF-Unhinted-1.0.43.7z` | `30dbf87fe1a975c5…` |
-| `sarasa_ui_sc` | SC 只读参照（默认按需下载） | `SarasaUiSC-TTF-Unhinted-1.0.43.7z` | `1b55231dc382ac78…` |
-| `sarasa_ui_tc` | TC 只读参照（默认按需下载） | `SarasaUiTC-TTF-Unhinted-1.0.43.7z` | `10c34d46b38e18ca…` |
-| `sarasa_ui_hc` | HC 只读参照（默认按需下载） | `SarasaUiHC-TTF-Unhinted-1.0.43.7z` | `abd648ea42ff1537…` |
-| `sarasa_ui_j` | J 只读参照（默认按需下载） | `SarasaUiJ-TTF-Unhinted-1.0.43.7z` | `ac0594f969748d34…` |
-| `sarasa_ui_k` | K 只读参照（默认按需下载） | `SarasaUiK-TTF-Unhinted-1.0.43.7z` | `e0c90a24f8a4d323…` |
-| `sarasa_ui_unhinted_all` | 全地区只读参照（本地已有时优先复用） | `SarasaUi-TTF-Unhinted-1.0.43.7z` | `c17173820f91ecd7…` |
-| `sarasa_ui_hinted_all` | 全地区 hinted 参照（hint 位移门对照，各地区亦可按需单独下载） | `SarasaUi-TTF-1.0.43.7z` | `980a4fc33c95f1a6…` |
+| `sarasa_ui_cl` | CL 只读参照（默认按需下载） | `SarasaUiCL-TTF-Unhinted-1.0.44.7z` | `26227e2f2d457042…` |
+| `sarasa_ui_sc` | SC 只读参照（默认按需下载） | `SarasaUiSC-TTF-Unhinted-1.0.44.7z` | `a676ed879fe1d7da…` |
+| `sarasa_ui_tc` | TC 只读参照（默认按需下载） | `SarasaUiTC-TTF-Unhinted-1.0.44.7z` | `a49f142018062cea…` |
+| `sarasa_ui_hc` | HC 只读参照（默认按需下载） | `SarasaUiHC-TTF-Unhinted-1.0.44.7z` | `29583e0bb214cdb3…` |
+| `sarasa_ui_j` | J 只读参照（默认按需下载） | `SarasaUiJ-TTF-Unhinted-1.0.44.7z` | `90731d67e02211b0…` |
+| `sarasa_ui_k` | K 只读参照（默认按需下载） | `SarasaUiK-TTF-Unhinted-1.0.44.7z` | `38d72e7c1c3fea09…` |
+| `sarasa_ui_unhinted_all` | 全地区只读参照（本地已有时优先复用） | `SarasaUi-TTF-Unhinted-1.0.44.7z` | `7aa23168107b018a…` |
+| `sarasa_ui_hinted_all` | 全地区 hinted 参照（hint 位移门对照，各地区亦可按需单独下载） | `SarasaUi-TTF-1.0.44.7z` | `3f3e0667217ad24e…` |
 <!-- END SPEC:sources -->
 
 字体按 SIL Open Font License 1.1 分发，完整许可证与版权声明见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
