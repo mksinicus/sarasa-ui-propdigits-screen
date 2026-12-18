@@ -27,6 +27,9 @@ ROOT = os.path.dirname(HERE)
 PATCH = os.path.join(HERE, "patch_metrics.py")
 VERIFY = os.path.join(HERE, "verify.py")
 PREVIEW = os.path.join(HERE, "preview.py")
+VARIATION = os.path.join(HERE, "apply_variation_profile.py")
+
+import fontconfig
 
 REGIONS = ("SC", "TC", "HC", "J", "K", "CL")
 
@@ -41,10 +44,14 @@ def _project_version():
 VERSION = _project_version()
 FAMILY = "Sarasa Ui VF PD Screen {region}"
 PATTERN = re.compile(r"-(CL|SC|TC|HC|J|K)(-Italic)?\[wght\]\.ttf$")
+CONFIG = None
 
 
 def family_of(region):
-    return FAMILY.format(region=region)
+    tpl = FAMILY
+    if CONFIG:
+        tpl = CONFIG.get("names", {}).get("family_template", tpl)
+    return tpl.format(region=region)
 
 
 def discover(upstream, regions):
@@ -160,6 +167,9 @@ def make_zip(out_dir, regions, upstream):
     root = os.path.dirname(HERE)
     dist = os.path.join(out_dir, "dist")
     os.makedirs(dist, exist_ok=True)
+    prefix = "Sarasa-Ui-VF-PD-Screen"
+    if CONFIG:
+        prefix = CONFIG.get("package", {}).get("name_prefix", prefix)
     notice = os.path.join(upstream, "NOTICE.md")
     licenses = [(nm, os.path.join(root, nm)) for nm in ("LICENSE", "LICENSE-Sarasa")
                 if os.path.exists(os.path.join(root, nm))]
@@ -177,7 +187,7 @@ def make_zip(out_dir, regions, upstream):
                 selected.append(nm)
     sums = "".join("%s  %s\n" % (sha256(os.path.join(out_dir, nm)), nm) for nm in selected)
 
-    combined = os.path.join(dist, "Sarasa-Ui-VF-PD-Screen-TTF-%s.zip" % VERSION)
+    combined = os.path.join(dist, "%s-TTF-%s.zip" % (prefix, VERSION))
     with zipfile.ZipFile(combined, "w", zipfile.ZIP_DEFLATED) as z:
         for nm in selected:
             z.write(os.path.join(out_dir, nm), nm)
@@ -199,7 +209,7 @@ def make_zip(out_dir, regions, upstream):
         if missing:
             print("  ! 跳过 %s 变体包，缺少 %s" % (region, ", ".join(missing)), file=sys.stderr)
             continue
-        path = os.path.join(dist, "Sarasa-Ui-VF-PD-Screen-%s-TTF-%s.zip" % (region, VERSION))
+        path = os.path.join(dist, "%s-%s-TTF-%s.zip" % (prefix, region, VERSION))
         region_sums = "".join("%s  %s\n" % (sha256(os.path.join(out_dir, nm)), nm)
                               for nm in files)
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -217,18 +227,30 @@ def make_zip(out_dir, regions, upstream):
 
 
 def main(argv=None):
+    global CONFIG
     ap = argparse.ArgumentParser(description="批量构建六个变体 VF 度量补丁字体")
     ap.add_argument("upstream", help="解压后的上游 VF 目录（含 *[wght].ttf）")
+    ap.add_argument("--config", default=None, help="配置文档（TOML；默认仓库根 config.toml）")
     ap.add_argument("--out", default="out", help="输出目录（默认 out）")
     ap.add_argument("--variants", dest="variants", default=",".join(REGIONS),
                     help="只构建指定变体，逗号分隔（默认全部）")
     ap.add_argument("--regions", dest="variants", default=argparse.SUPPRESS,
                     help=argparse.SUPPRESS)
-    ap.add_argument("--bbox", choices=("ink", "roboto", "keep"), default="ink")
+    ap.add_argument("--bbox", choices=("ink", "roboto", "keep", "source_font"), default=None)
     ap.add_argument("--no-verify", action="store_true", help="跳过 verify/报告/预览")
     ap.add_argument("--no-preview", action="store_true", help="校验但不出预览图")
     ap.add_argument("--zip", action="store_true", help="额外打包 out/dist/*.zip")
     args = ap.parse_args(argv)
+
+    CFG_PATH = args.config
+    if CFG_PATH or os.path.exists(fontconfig.DEFAULT_CONFIG):
+        CONFIG = fontconfig.load(CFG_PATH)
+        CFG_PATH = CONFIG["_path"]
+    cfg_args = ["--config", CFG_PATH] if CFG_PATH else []
+    variation = (CONFIG or {}).get("variation", {})
+    variation_on = bool(variation.get("enabled", False))
+    variation_ref = variation.get("reference_font") or (CONFIG or {}).get("metrics", {}).get("reference_font")
+    variation_ref = fontconfig.resolve_path(variation_ref, CONFIG) if (variation_on and CONFIG) else None
 
     regions = tuple(r.strip().upper() for r in args.variants.split(",") if r.strip())
     unknown = [r for r in regions if r not in REGIONS]
@@ -246,23 +268,29 @@ def main(argv=None):
         files = [groups[region]["upright"][0], groups[region]["italic"][0]]
         family = family_of(region)
         rc = run([sys.executable, PATCH] + files + [
-            "--out", args.out, "--bbox", args.bbox, "--set-family", family])
+            "--out", args.out, "--set-family", family]
+            + (["--bbox", args.bbox] if args.bbox else [])
+            + cfg_args)
         missing = [nm for nm in expected_names(region)
                    if not os.path.exists(os.path.join(args.out, nm))]
         if rc != 0 or missing:
             failed.append("%s: patch 失败%s" % (region, ("，缺少 " + ", ".join(missing)) if missing else ""))
             print("  ! %s" % failed[-1], file=sys.stderr)
             continue
+        if variation_on:
+            from apply_variation_profile import apply_profile
+            for nm in expected_names(region):
+                apply_profile(os.path.join(args.out, nm), variation_ref, variation)
         if not args.no_verify:
             cmd = [sys.executable, VERIFY, args.upstream, args.out,
                    "--match=-" + region, "--set-family", family,
-                   "--report", os.path.join(args.out, "metrics-report-%s.md" % region)]
+                   "--report", os.path.join(args.out, "metrics-report-%s.md" % region)] + cfg_args
             rc = run(cmd)
             if rc == 0 and not args.no_preview:
                 # 用 preview.py 出与 docs/preview.png 同版的四行对比图（正/斜体 + 文楷参照）
                 rc = run([sys.executable, PREVIEW, args.upstream, args.out,
                           "--match=-" + region,
-                          "--png", os.path.join(args.out, "preview-%s.png" % region)])
+                          "--png", os.path.join(args.out, "preview-%s.png" % region)] + cfg_args)
             if rc != 0:
                 failed.append("%s: verify 失败" % region)
                 print("  ! %s" % failed[-1], file=sys.stderr)

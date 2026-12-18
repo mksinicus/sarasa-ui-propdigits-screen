@@ -28,6 +28,8 @@ import struct
 import sys
 from array import array
 
+import fontconfig
+
 ROBOTO_UPEM = 2048
 ROBOTO_ASC = 1900
 ROBOTO_DESC = -500
@@ -350,7 +352,8 @@ def rename_name_table(blob, suffix, log):
 # ---------------- 主流程 ----------------
 
 def patch_bytes(data, asc=None, desc=None, gap=None, win_cover_ink=False,
-                rename_suffix=None, dry_run=False, bbox="keep", set_family=None):
+                rename_suffix=None, dry_run=False, bbox="keep", set_family=None,
+                typo=None, win=None, bbox_box=None):
     version, num_tables, tables = read_directory(data)
     for need in ("head", "hhea", "OS/2"):
         if need not in tables:
@@ -358,6 +361,10 @@ def patch_bytes(data, asc=None, desc=None, gap=None, win_cover_ink=False,
     upem = upem_of(data, tables)
     before = read_metrics(data, tables)
     tasc, tdesc, tgap = target_metrics(upem, asc, desc, gap)
+    if typo is not None:
+        ty_asc, ty_desc, ty_gap = typo
+    else:
+        ty_asc, ty_desc, ty_gap = tasc, tdesc, tgap
     if not (-32768 <= tasc <= 32767 and -32768 <= tdesc <= 32767 and -32768 <= tgap <= 32767):
         raise ValueError("目标度量超出 int16 范围")
 
@@ -377,7 +384,9 @@ def patch_bytes(data, asc=None, desc=None, gap=None, win_cover_ink=False,
 
     ho = tables["head"]["offset"]
     if bbox != "keep":
-        if bbox == "roboto":
+        if bbox == "box":
+            ymin, ymax = bbox_box
+        elif bbox == "roboto":
             ymin = int(round(-555 * upem / 2048))
             ymax = int(round(2163 * upem / 2048))
         elif bbox == "ink":
@@ -394,10 +403,16 @@ def patch_bytes(data, asc=None, desc=None, gap=None, win_cover_ink=False,
     os2_len = tables["OS/2"]["length"]
     rename_log = []
     if os2_len >= 78:
-        put16(o + 68, tasc, "OS/2.sTypoAscender")
-        put16(o + 70, tdesc, "OS/2.sTypoDescender")
-        put16(o + 72, tgap, "OS/2.sTypoLineGap")
-        if win_cover_ink:
+        put16(o + 68, ty_asc, "OS/2.sTypoAscender")
+        put16(o + 70, ty_desc, "OS/2.sTypoDescender")
+        put16(o + 72, ty_gap, "OS/2.sTypoLineGap")
+        if win is not None:
+            win_asc, win_desc = win
+            old = struct.unpack(">HH", data[o + 74:o + 78])
+            if old != (win_asc, win_desc):
+                changes.append(("OS/2.usWinAscent/Descent", old, (win_asc, win_desc)))
+            out[o + 74:o + 78] = struct.pack(">HH", win_asc, win_desc)
+        elif win_cover_ink:
             ymax_w, ymin_w = struct.unpack(">hh", out[ho + 42:ho + 46])
             win_asc = max(0, ymax_w)
             win_desc = max(0, -ymin_w)
@@ -462,7 +477,7 @@ def describe(info, name):
     print("    OS/2 typo %s  ->  %s" % (b["typo"], a["typo"]))
     print("    OS/2 win  %s  ->  %s   fsSelection=0x%04X (USE_TYPO_METRICS=%s)"
           % (b["win"], a["win"], a["fs_sel"], "on" if a["fs_sel"] & 0x80 else "off"))
-    print("    行高      %.4f em  ->  %.4f em  (Roboto 1.171875 em)"
+    print("    行高      %.4f em  ->  %.4f em"
           % (info["line_before"], info["line_after"]))
     if info["changes"]:
         for label, old, new in info["changes"]:
@@ -515,6 +530,7 @@ def collect(inputs):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="改字体垂直度量为 Android Roboto 比例（可选改名）")
     ap.add_argument("inputs", nargs="+", help="ttf/otf 文件或目录")
+    ap.add_argument("--config", default=None, help="配置文档（TOML；默认仓库根 config.toml）")
     ap.add_argument("--out", default="out", help="输出目录（默认 out）")
     ap.add_argument("--in-place", action="store_true", help="直接覆盖原文件（会先写 .bak 备份）")
     ap.add_argument("--suffix", default="", help="额外追加到文件名末尾的字符串，例如 -v1")
@@ -532,10 +548,11 @@ def main(argv=None):
     ap.add_argument("--gap", type=int, default=None, help="覆盖 lineGap")
     ap.add_argument("--win-cover-ink", action="store_true",
                     help="把 usWinAscent/Descent 改成 head 包围盒（仅 Windows 排版需要）")
-    ap.add_argument("--bbox", choices=("ink", "roboto", "keep"), default="ink",
+    ap.add_argument("--bbox", choices=("ink", "roboto", "keep", "source_font"), default=None,
                     help="重写 head 的 yMin/yMax（Skia 的 FontMetrics.top/bottom 来源）："
-                         "ink=真实墨迹、排除竖排假名重复符（默认，与文楷 Screen 同做法）；"
-                         "roboto=与 Google Roboto 同比例；keep=不动")
+                         "ink=真实墨迹、排除竖排假名重复符；"
+                         "roboto=与 Google Roboto 同比例；source_font=用配置参考字体的 head 盒；"
+                         "keep=不动；未给时读配置 [metrics.head_box].mode")
     ap.add_argument("--dry-run", action="store_true", help="只计算并打印，不写文件")
     ap.add_argument("--sha256", action="store_true", help="同时输出 SHA-256 清单")
     args = ap.parse_args(argv)
@@ -543,6 +560,8 @@ def main(argv=None):
         raise SystemExit("--set-family 与 --rename-suffix 不能同时使用")
     if args.filename_stem and not args.set_family:
         raise SystemExit("--filename-stem 只能配合 --set-family 使用")
+
+    cfg = fontconfig.load(args.config) if (args.config or os.path.exists(fontconfig.DEFAULT_CONFIG)) else None
 
     files = collect(args.inputs)
     if not files:
@@ -556,10 +575,42 @@ def main(argv=None):
         print("[*] %s" % name)
         with open(path, "rb") as f:
             data = f.read()
+
+        # 从配置文档取目标度量（字体单位），CLI 参数优先
+        upem = upem_of(data, read_directory(data)[2])
+
+        def cfg_metric(section, key):
+            if not cfg:
+                return None
+            em = fontconfig.metric_em(cfg, section, key, upem)
+            return None if em is None else int(round(em * upem))
+
+        asc = args.asc if args.asc is not None else cfg_metric("hhea", "ascender")
+        desc = args.desc if args.desc is not None else cfg_metric("hhea", "descender")
+        gap = args.gap if args.gap is not None else cfg_metric("hhea", "lineGap")
+        typo_vals = [cfg_metric("os2_typo", k) for k in ("ascender", "descender", "lineGap")]
+        typo = tuple(typo_vals) if all(v is not None for v in typo_vals) else None
+        win_vals = [cfg_metric("os2_win", k) for k in ("ascent", "descent")]
+        win = tuple(win_vals) if all(v is not None for v in win_vals) else None
+
+        bbox = args.bbox
+        if bbox is None:
+            bbox = (cfg or {}).get("metrics", {}).get("head_box", {}).get("mode", "ink")
+        bbox_box = None
+        if bbox == "source_font":
+            ymin_em = fontconfig.metric_em(cfg, "head_box", "ymin", upem) if cfg else None
+            ymax_em = fontconfig.metric_em(cfg, "head_box", "ymax", upem) if cfg else None
+            if ymin_em is None or ymax_em is None:
+                raise SystemExit("bbox=source_font 需要配置 [metrics.head_box] ymin/ymax")
+            bbox_box = (int(round(ymin_em * upem)), int(round(ymax_em * upem)))
+            bbox = "box"
+
         try:
-            out, info = patch_bytes(data, args.asc, args.desc, args.gap,
-                                    args.win_cover_ink, args.rename_suffix, args.dry_run,
-                                    args.bbox, args.set_family)
+            out, info = patch_bytes(data, asc, desc, gap,
+                                    args.win_cover_ink or bool((cfg or {}).get("metrics", {}).get("set_win", False)),
+                                    args.rename_suffix, args.dry_run,
+                                    bbox, args.set_family,
+                                    typo=typo, win=win, bbox_box=bbox_box)
         except ValueError as e:
             print("    ! 跳过: %s" % e, file=sys.stderr)
             continue

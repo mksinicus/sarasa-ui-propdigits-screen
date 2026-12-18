@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import patch_metrics as pm
+import fontconfig
 
 TARGET_ASC = 1900 / 2048.0   # Android Roboto 的 ascent 比例
 TARGET_DESC = 500 / 2048.0
@@ -65,7 +66,13 @@ def main():
     ap.add_argument("--size", type=int, default=40)
     ap.add_argument("--match", default=None,
                     help="只处理文件名含该子串的字体（多地区目录配对用），如 \"-TC\"")
+    ap.add_argument("--config", default=None, help="配置文档（TOML；默认仓库根 config.toml）")
     args = ap.parse_args()
+    cfg = fontconfig.load(args.config) if (args.config or os.path.exists(fontconfig.DEFAULT_CONFIG)) else None
+    pv = (cfg or {}).get("preview", {})
+    ref_label = pv.get("reference_label", "文楷 Screen")
+    ref_top = float(pv.get("reference_top_em", 1.1079))
+    ref_bottom = float(pv.get("reference_bottom_em", 0.3101))
 
     from PIL import Image, ImageDraw, ImageFont
 
@@ -111,9 +118,9 @@ def main():
         dashed(d, pad, W - pad, base - int(round(info["asc"] * size / info["upem"])), (150, 150, 150))
         dashed(d, pad, W - pad, base + int(round(-info["desc"] * size / info["upem"])), (150, 150, 150))
 
-        # 文楷 Screen 的 FontMetrics 盒（蓝虚线），已修好的参照
-        dashed(d, pad, W - pad, base - int(round(1.1079 * size)), WENKAI_STYLE, dash=3, gap=4)
-        dashed(d, pad, W - pad, base + int(round(0.3101 * size)), WENKAI_STYLE, dash=3, gap=4)
+        # 参照字体的 FontMetrics 盒（蓝色虚线）
+        dashed(d, pad, W - pad, base - int(round(ref_top * size)), WENKAI_STYLE, dash=3, gap=4)
+        dashed(d, pad, W - pad, base + int(round(ref_bottom * size)), WENKAI_STYLE, dash=3, gap=4)
 
         d.line([pad, base, W - pad, base], fill=(0, 0, 0))
         f = ImageFont.truetype(path, size)
@@ -130,7 +137,7 @@ def main():
            font=label_font, fill=(110, 110, 110))
     d.text((pad, H - 26),
            "红/绿粗框 = 该字体 FontMetrics(top+bottom)，即 includeFontPadding / Compose 用的盒；"
-           "灰虚线 = hhea 行盒；蓝点线 = 文楷 Screen 的 FontMetrics 盒。",
+           "灰虚线 = hhea 行盒；蓝点线 = " + ref_label + " 的 FontMetrics 盒。",
            font=label_font, fill=(110, 110, 110))
     os.makedirs(os.path.dirname(os.path.abspath(args.png)), exist_ok=True)
     img.save(args.png)

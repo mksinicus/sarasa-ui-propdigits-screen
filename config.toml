@@ -1,0 +1,58 @@
+# 配置文档（test 分支：套用 MiSansVF 的数据，字体名带 test）
+# 所有“数据调整”都在这里，脚本运行时才读取；改数字不用改 Python 代码。
+
+[schema]
+version = 1
+
+[names]
+# {region} 会被替换成 SC/TC/HC/J/K/CL
+family_template = "Sarasa Ui VF PD Screen {region} test"
+
+[metrics]
+# 度量数据来源：MiSansVF.ttf
+reference_font = "~/Nutstore Files/SYNC/MiSansVF.ttf"
+set_win = true
+
+[metrics.hhea]
+ascender = "source"
+descender = "source"
+lineGap = "source"
+
+[metrics.os2_typo]
+ascender = "source"
+descender = "source"
+lineGap = "source"
+
+[metrics.os2_win]
+ascent = "source"
+descent = "source"
+
+[metrics.head_box]
+mode = "source_font"
+ymin = "source"
+ymax = "source"
+max_height_em = 1.5
+
+[variation]
+# 把 fvar wght 轴 / 命名实例 / STAT / 轴名换成 MiSansVF 的一套（测试澎湃OS字重滑条）
+enabled = true
+reference_font = "~/Nutstore Files/SYNC/MiSansVF.ttf"
+copy_wght_axis = true
+copy_instances = true
+copy_stat = true
+drop_avar = true
+
+[verify]
+reference_fonts = [
+  { label = "MiSans VF（小米澎湃OS参照）", path = "~/Nutstore Files/SYNC/MiSansVF.ttf" },
+]
+head_box_min_em = 1.0
+head_box_max_em = 1.6
+
+[preview]
+reference_label = "MiSans VF"
+reference_top_em = 1.044
+reference_bottom_em = 0.282
+
+[package]
+name_prefix = "Sarasa-Ui-VF-PD-Screen-test"

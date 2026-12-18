@@ -1,5 +1,6 @@
 # Built fonts and verification reports: distributed via GitHub Releases
 out/
+out-test/
 
 # Reference fonts used only by verify.py
 assets/

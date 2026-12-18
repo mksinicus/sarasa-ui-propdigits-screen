@@ -1,0 +1,48 @@
+# 配置文档（main 分支默认值：Roboto / 文楷 Screen 参照）
+# 所有“数据调整”都在这里，脚本运行时才读取；改数字不用改 Python 代码。
+
+[schema]
+version = 1
+
+[names]
+# {region} 会被替换成 SC/TC/HC/J/K/CL
+family_template = "Sarasa Ui VF PD Screen {region}"
+
+[metrics]
+reference_font = "assets/Roboto.ttf"
+set_win = false
+
+[metrics.hhea]
+# em 比例（1.0 = 一个 em）；也可写 "source" 从 reference_font 读取后按 UPM 归一化
+ascender = 0.927734375   # 1900 / 2048
+descender = -0.244140625  # -500 / 2048
+lineGap = 0.0
+
+[metrics.os2_typo]
+ascender = 0.927734375
+descender = -0.244140625
+lineGap = 0.0
+
+[metrics.head_box]
+# ink = 真实墨迹（排除竖排假名重复符）；source_font = 用参考字体的 head 盒；keep = 不动
+mode = "ink"
+max_height_em = 1.5
+
+[variation]
+enabled = false
+
+[verify]
+reference_fonts = [
+  { label = "Roboto（Google Fonts 可变字体）", path = "assets/Roboto.ttf" },
+  { label = "LXGW WenKai Screen（已修好的参照）", path = "assets/LXGWWenKaiGBScreen.ttf" },
+]
+head_box_min_em = 1.0
+head_box_max_em = 1.6
+
+[preview]
+reference_label = "LXGW WenKai Screen"
+reference_top_em = 1.1079
+reference_bottom_em = 0.3101
+
+[package]
+name_prefix = "Sarasa-Ui-VF-PD-Screen"
