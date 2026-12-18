@@ -96,12 +96,13 @@ English version: [README.md](README.md)
 ```
 uv sync
 uv run python -m zipfile -e assets/upstream.zip assets/upstream
-uv run python scripts/build_variants.py assets/upstream --out out
+scripts/build_variants.sh assets/upstream --out out
 ```
 
-`build_variants.py` 逐变体打补丁（`--set-family "Sarasa Ui VF PD Screen <变体>"`），
-再逐变体跑 `verify.py`，把报告合并为 `out/metrics-report.md`，写出 `out/SHA256SUMS.txt` 与
-`out/preview-<变体>.png`。打包是独立步骤：`uv run python scripts/package_variants.py assets/upstream --out out`
+`build_variants.sh` 逐变体编排独立脚本（`patch_metrics.py` -> `apply_variation_profile.py` ->
+`verify.py` -> `preview.py`），并由 `merge_reports.py` 合并为 `out/metrics-report.md`，
+同时写出 `out/SHA256SUMS.txt` 与 `out/preview-<变体>.png`。打包是独立步骤：
+`uv run python scripts/package_variants.py assets/upstream --out out`
 会在 `out/dist/` 生成每个变体一个 `Sarasa-Ui-VF-PD-Screen-<变体>-TTF-<version>.zip`
 （含该变体 2 个 TTF、变体报告、预览图、`SHA256SUMS.txt` 与许可证），以及全变体合集包
 `Sarasa-Ui-VF-PD-Screen-TTF-<version>.zip`，`<version>` 取自 `pyproject.toml`。
@@ -124,7 +125,7 @@ uv run python scripts/preview.py <上游目录> out --match=-SC --png out/previe
 ## 目录结构
 
 ```
-scripts/   patch_metrics.py（零依赖补丁器）、verify.py、preview.py、build_variants.py
+scripts/   patch_metrics.py（零依赖补丁器）、verify.py、preview.py、build_variants.sh、package_variants.py
 docs/      对比图
 out/       构建产物与报告（被 git 忽略，见 Release）
 assets/    参照字体 + 上游 VF 下载（被 git 忽略）

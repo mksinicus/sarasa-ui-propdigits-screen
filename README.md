@@ -104,12 +104,13 @@ Download the upstream **VF** (variable-font) package — not the static ones —
 ```
 uv sync
 uv run python -m zipfile -e assets/upstream.zip assets/upstream
-uv run python scripts/build_variants.py assets/upstream --out out
+scripts/build_variants.sh assets/upstream --out out
 ```
 
-`build_variants.py` patches each variant (`--set-family "Sarasa Ui VF PD Screen <variant>"`),
-runs `verify.py` per variant, merges the reports into `out/metrics-report.md`, writes
-`out/SHA256SUMS.txt` and per-variant `out/preview-<variant>.png`. Packaging is a separate step:
+`build_variants.sh` orchestrates the independent steps per variant
+(`patch_metrics.py` -> `apply_variation_profile.py` -> `verify.py` -> `preview.py`), and
+`merge_reports.py` merges the reports into `out/metrics-report.md`; `out/SHA256SUMS.txt` and
+per-variant `out/preview-<variant>.png` are written as well. Packaging is a separate step:
 run `uv run python scripts/package_variants.py assets/upstream --out out` to create `out/dist/`
 with one zip per variant (`Sarasa-Ui-VF-PD-Screen-<variant>-TTF-<version>.zip`, containing the two
 TTFs, that variant's report, preview, `SHA256SUMS.txt` and licenses) plus the all-variants combined
@@ -133,7 +134,7 @@ also take `--match <substring>` to pair one variant out of a multi-variant direc
 ## Repository layout
 
 ```
-scripts/   patch_metrics.py (zero-dep patcher), verify.py, preview.py, build_variants.py
+scripts/   patch_metrics.py (zero-dep patcher), verify.py, preview.py, build_variants.sh, package_variants.py
 docs/      preview image
 out/       built fonts + reports (git-ignored, see Releases)
 assets/    reference fonts + upstream VF download (git-ignored)

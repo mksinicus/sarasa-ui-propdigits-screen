@@ -106,3 +106,21 @@ def source_font_facts(cfg, target_upem, section, key, source_cache={}):
         facts = read_font_facts(path)
         source_cache[path] = facts
     return facts[section][key] / float(facts["upem"]) * target_upem
+
+
+def family_for(region, cfg=None):
+    tpl = (cfg or {}).get("names", {}).get("family_template",
+                                                   "Sarasa Ui VF PD Screen {region}")
+    return tpl.format(region=region)
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="从配置文档取名（供 shell 构建脚本调用）")
+    ap.add_argument("--config", default=None)
+    ap.add_argument("--region", required=True)
+    ap.add_argument("--field", choices=("family", "ps"), default="family")
+    a = ap.parse_args()
+    cfg = load(a.config) if (a.config or os.path.exists(DEFAULT_CONFIG)) else {}
+    fam = family_for(a.region.upper(), cfg)
+    print(fam if a.field == "family" else fam.replace(" ", "-"))

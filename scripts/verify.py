@@ -2,11 +2,10 @@
 # -*- coding: utf-8 -*-
 """校验 patch_metrics.py 的产物：结构完整、校验和正确、VF 数据未动、行高已对齐。
 
-纯标准库即可做前两项；检测到 fonttools 时追加 VF 实例化轮廓比对，
-检测到 Pillow 时输出 out/preview.png 行盒对比图。
+纯标准库即可做前两项；检测到 fonttools 时追加 VF 实例化轮廓比对（预览图由 preview.py 单独生成）。
 
 用法：
-    python scripts/verify.py ORIG_DIR OUT_DIR [--report out/metrics-report.md] [--png out/preview.png]
+    python scripts/verify.py ORIG_DIR OUT_DIR [--report out/metrics-report.md]
 """
 import argparse
 import hashlib
@@ -229,61 +228,6 @@ def fonttools_checks(orig_path, patched_path, sample, variation_changed=False):
     return ok, lines
 
 
-def make_preview(orig_path, patched_path, out_png, size=44, text="Hamburgefonstiv 汉字行盒 0123"):
-    try:
-        from PIL import Image, ImageDraw, ImageFont
-    except ImportError:
-        return None
-    # 可选：下载 Roboto 作为参照（失败就跳过）
-    roboto = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "Roboto.ttf")
-    if not os.path.exists(roboto):
-        cands = [
-            "https://cdn.jsdelivr.net/gh/google/fonts@main/apache/roboto/Roboto%5Bwdth,wght%5D.ttf",
-            "https://raw.githubusercontent.com/googlefonts/roboto-2/main/src/hinted/Roboto-Regular.ttf",
-        ]
-        import urllib.request
-        for u in cands:
-            try:
-                os.makedirs(os.path.dirname(roboto), exist_ok=True)
-                with urllib.request.urlopen(u, timeout=60) as r, open(roboto, "wb") as f:
-                    f.write(r.read())
-                break
-            except Exception:
-                continue
-    rows = [("原版 Sarasa Ui VF", orig_path, (200, 60, 60))]
-    rows.append(("补丁后 Sarasa Ui VF", patched_path, (30, 130, 60)))
-    if os.path.exists(roboto):
-        rows.append(("Roboto（安卓默认，参照）", roboto, (60, 90, 200)))
-
-    box_h = int(round(ROBOTO["asc"] - ROBOTO["desc"]) * size / ROBOTO["upem"])  # 1.171875 em
-    pad = 16
-    label_h = 20
-    W = 980
-    H = pad + len(rows) * (box_h + pad + label_h)
-    img = Image.new("RGB", (W, H), (255, 255, 255))
-    d = ImageDraw.Draw(img)
-    y = pad
-    infos = []
-    for label, path, color in rows:
-        f = ImageFont.truetype(path, size)
-        asc, desc = f.getmetrics()
-        infos.append((label, asc, desc))
-        d.text((pad, y), label, fill=color)
-        top = y + label_h
-        d.rectangle([pad, top, W - pad, top + box_h - 1], outline=(170, 170, 170))
-        base = top + round(asc)
-        d.line([pad, base, W - pad, base], fill=(220, 220, 220))
-        d.text((pad + 8, base), text, font=f, fill=(0, 0, 0), anchor="ls")
-        if base + desc > top + box_h:
-            d.line([pad, top + box_h - 1, W - pad, top + box_h - 1], fill=(200, 0, 0), width=2)
-        y = top + box_h + pad
-    d.text((pad, H - 14), "灰框 = Roboto 行盒 1.171875 em；红线 = 该字体下降部超出行盒",
-           fill=(120, 120, 120))
-    os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
-    img.save(out_png)
-    return infos
-
-
 def check_name_semantics(orig, patched, suffix):
     """name 表语义校验：被改的记录必须是「插入一次后缀」，其余记录逐条相同。"""
     def recs(data):
@@ -364,7 +308,6 @@ def main():
     ap.add_argument("orig", help="原字体目录/文件")
     ap.add_argument("patched", help="补丁后目录")
     ap.add_argument("--report", default=None)
-    ap.add_argument("--png", default=None)
     ap.add_argument("--rename-suffix", default=None,
                     help="补丁版追加的字体名后缀，例如 \" Screen\"；给出时允许 name 表变化并做语义校验")
     ap.add_argument("--set-family", default=None,
@@ -463,12 +406,6 @@ def main():
             f.write("\n".join(report))
         print("[*] 报告 -> %s" % args.report)
 
-    if args.png:
-        infos = make_preview(pairs[0][1], pairs[0][2], args.png)
-        if infos:
-            print("[*] 预览图 -> %s" % args.png)
-            for label, asc, desc in infos:
-                print("    %s: PIL ascent=%d descent=%d (行盒高=%d)" % (label, asc, desc, (asc + abs(desc))))
     return 0 if all_ok else 1
 
 
