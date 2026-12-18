@@ -111,6 +111,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_mi.add_argument("--out", type=Path, default=None, help="输出文件（默认与输入同目录的 spec.mi.filename）")
     p_mi.add_argument("--region", default="SC", help="地区（当前测试阶段只支持 SC）")
 
+    p_ital = sub.add_parser("ital", allow_abbrev=False, help="合并正体/斜体单轴 VF 为 wght+ital 双轴 VF")
+    p_ital.add_argument("--upright", type=Path, required=True, help="正体单轴 VF（需保留字形名）")
+    p_ital.add_argument("--italic", type=Path, required=True, help="斜体单轴 VF（需保留字形名）")
+    p_ital.add_argument("--out", type=Path, required=True, help="输出双轴 VF 路径")
+    p_ital.add_argument("--mi", action="store_true", help="按 spec.mi 生成 Mi 字重刻度版本")
+    p_ital.add_argument("--region", default="SC", help="地区（当前测试阶段只支持 SC）")
+
     return parser
 
 
@@ -572,6 +579,22 @@ def _cmd_mi(args: argparse.Namespace, spec: Spec) -> int:
     return 0
 
 
+def _cmd_ital(args: argparse.Namespace, spec: Spec) -> int:
+    import json
+    from .ital import merge_ital_vfs
+
+    res = merge_ital_vfs(
+        args.upright,
+        args.italic,
+        args.out,
+        mi=args.mi,
+        region=args.region,
+        spec=spec,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -608,6 +631,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_docs(args, spec)
     if args.command == "mi":
         return _cmd_mi(args, spec)
+    if args.command == "ital":
+        return _cmd_ital(args, spec)
     raise SystemExit(f"未知子命令：{args.command!r}")
 
 
