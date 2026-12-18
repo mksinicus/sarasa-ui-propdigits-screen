@@ -42,6 +42,7 @@ def main [
   --bbox: string = ""                    # 覆盖配置里的 head 盒模式
   --no-verify                            # 跳过 verify/报告/预览
   --no-preview                           # 校验但不出预览图
+  --upright-only                         # 只构建正体，不构建 Italic
 ] {
   let scripts = $SCRIPTS_DIR
   let root = $ROOT_DIR
@@ -95,17 +96,20 @@ def main [
     let re_it = ('-' + $region + '-Italic\[wght\]\.ttf$')
     let up_files = ($upstream_files | where ($it | path basename) =~ $re_up)
     let it_files = ($upstream_files | where ($it | path basename) =~ $re_it)
-    if (($up_files | length) != 1) or (($it_files | length) != 1) {
+    let need_italic = (not $upright_only)
+    if (($up_files | length) != 1) or ($need_italic and (($it_files | length) != 1)) {
       fail $"上游 ($region) 分组不完整：正体 ($up_files | length) 个, 斜体 ($it_files | length) 个"
     }
     let up_file = ($up_files | first)
-    let it_file = ($it_files | first)
+    let it_file = (if $need_italic { $it_files | first } else { "" })
 
     let family = (config-field $py $scripts $cfg_args $region "family")
     let ps_name = (config-field $py $scripts $cfg_args $region "ps")
 
     let patch_cmd = ($py
-      | append [($scripts | path join "patch_metrics.py") $up_file $it_file "--out" $out "--set-family" $family]
+      | append [($scripts | path join "patch_metrics.py") $up_file]
+      | append (if $upright_only { [] } else { [$it_file] })
+      | append ["--out" $out "--set-family" $family]
       | append (if ($bbox | is-empty) { [] } else { ["--bbox" $bbox] })
       | append $cfg_args)
     if (run-step $"patch ($region)" $patch_cmd) != 0 {
@@ -114,7 +118,11 @@ def main [
       continue
     }
 
-    let names = [$"($ps_name)[wght].ttf" $"($ps_name)-Italic[wght].ttf"]
+    let names = (if $upright_only {
+      [$"($ps_name)[wght].ttf"]
+    } else {
+      [$"($ps_name)[wght].ttf" $"($ps_name)-Italic[wght].ttf"]
+    })
     let missing = ($names | where {|nm| not (($out | path join $nm) | path exists) })
     if not ($missing | is-empty) {
       print -e $"  ! ($region): patch 后缺少 ($missing | str join ', ')"

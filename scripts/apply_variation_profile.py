@@ -122,12 +122,17 @@ def apply_profile(target_path, ref_path, opts=None, log=print):
         old_avar = dict(tgt["avar"].segments["wght"])
 
     if opts.get("copy_wght_axis", True):
+        axis_vals = opts.get("wght_axis")
+        if axis_vals:
+            new_min, new_def, new_max = (float(x) for x in axis_vals)
+        else:
+            new_min, new_def, new_max = (ref_wght.minValue, ref_wght.defaultValue, ref_wght.maxValue)
         log("  轴数据: wght %s/%s/%s -> %s/%s/%s" % (
             tgt_wght.minValue, tgt_wght.defaultValue, tgt_wght.maxValue,
-            ref_wght.minValue, ref_wght.defaultValue, ref_wght.maxValue))
-        tgt_wght.minValue = ref_wght.minValue
-        tgt_wght.defaultValue = ref_wght.defaultValue
-        tgt_wght.maxValue = ref_wght.maxValue
+            new_min, new_def, new_max))
+        tgt_wght.minValue = new_min
+        tgt_wght.defaultValue = new_def
+        tgt_wght.maxValue = new_max
         tgt_wght.axisNameID = ref_wght.axisNameID
 
     if opts.get("copy_instances", True):
