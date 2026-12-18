@@ -350,6 +350,9 @@ def main():
         ob, pb = load(o), load(p)
         allow_name = bool(args.rename_suffix or args.set_family)
         ignore = {"fvar", "STAT", "avar"} if variation_on else frozenset()
+        if variation_on and (cfg or {}).get("variation", {}).get("bake_axis", False):
+            ignore = set(ignore) | {"glyf", "gvar", "HVAR", "MVAR", "VVAR", "loca",
+                                  "GDEF", "GPOS", "GSUB"}
         ok1, dlines = diff_tables(ob, pb, label, allow_name, ignore_tables=ignore)
         bad = check_checksums(pb)
         ok2 = not bad

@@ -185,6 +185,9 @@ def main():
         print("配置 [variation] 未启用，跳过")
         return 0
     ref = var.get("reference_font") or cfg.get("metrics", {}).get("reference_font")
+    if var.get("bake_axis", False):
+        import bake_weight_axis
+        bake_weight_axis.bake(args.font, cfg, var, log=print)
     path = fontconfig.resolve_path(ref, cfg)
     apply_profile(args.font, path, var)
     return 0
