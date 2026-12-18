@@ -30,14 +30,12 @@ max_height_em = 1.5
 enabled = true
 reference_font = "~/Nutstore Files/SYNC/MiSansVF.ttf"
 copy_wght_axis = true
-# 覆盖 fvar wght 轴：保持 Sarasa 的 200–900，只向下扩到 150
-wght_axis = [150, 400, 900]
 copy_instances = true
 copy_stat = true
 # avar: remap = 按 axis_anchors 重算（产物轴设计值 -> 原 Sarasa 轴设计值）
 avar = "remap"
-# 150–200 全段钳到原版 200；200–900 恒等映射，保持 Sarasa 原字重曲线
-axis_anchors = [[150, 200], [200, 200], [400, 400], [900, 900]]
+# 产物 700 端点对应 Sarasa 原版 700（Bold），不再让 900(Heavy) 去对 700
+axis_anchors = [[150, 200], [330, 400], [700, 700]]
 
 [verify]
 reference_fonts = [
