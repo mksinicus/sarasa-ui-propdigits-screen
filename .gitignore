@@ -1,0 +1,14 @@
+*.7z
+*.zip
+*.log
+*.pid
+*.tmp
+build-*.ps1
+.build-cache/
+# 字体成品只随 GitHub Release 发布，不入 git 仓库。
+/fonts/
+artifacts/
+dist/
+__pycache__/
+.DS_Store
+Thumbs.db
