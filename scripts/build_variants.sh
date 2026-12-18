@@ -102,7 +102,7 @@ for raw in "${REGIONS[@]}"; do
                  --report "$OUT/metrics-report-$region.md" "${CFG_ARGS[@]}")
     if "${PY[@]}" "$SCRIPTS/verify.py" "${verify_args[@]}"; then
       if [ "$NO_PREVIEW" -eq 0 ]; then
-        if ! "${PY[@]}" "$SCRIPTS/preview.py" "$UPSTREAM" "$OUT" "--match=-$region"
+        if ! "${PY[@]}" "$SCRIPTS/preview.py" "$UPSTREAM" "$OUT" "--match=-$region" \
              --png "$OUT/preview-$region.png" "${CFG_ARGS[@]}"; then
           echo "  ! $region: preview 失败" >&2
           failed=$((failed + 1))

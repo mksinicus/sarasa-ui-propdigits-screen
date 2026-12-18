@@ -1,4 +1,4 @@
-# 配置文档（test 分支：套用 MiSansVF 的数据，字体名带 test）
+# 配置文档（test 分支：度量恢复 main 原版；fvar 用 MiSans 轴并重映射；名称带 test）
 # 所有“数据调整”都在这里，脚本运行时才读取；改数字不用改 Python 代码。
 
 [schema]
@@ -9,47 +9,43 @@ version = 1
 family_template = "Sarasa Ui VF PD Screen {region} test"
 
 [metrics]
-# 度量数据来源：MiSansVF.ttf
-reference_font = "~/Nutstore Files/SYNC/MiSansVF.ttf"
-set_win = true
+reference_font = "assets/Roboto.ttf"
+set_win = false
 
 [metrics.hhea]
-ascender = "source"
-descender = "source"
-lineGap = "source"
+ascender = 0.927734375   # 1900 / 2048，与 main 一致
+descender = -0.244140625  # -500 / 2048
+lineGap = 0.0
 
 [metrics.os2_typo]
-ascender = "source"
-descender = "source"
-lineGap = "source"
-
-[metrics.os2_win]
-ascent = "source"
-descent = "source"
+ascender = 0.927734375
+descender = -0.244140625
+lineGap = 0.0
 
 [metrics.head_box]
-mode = "source_font"
-ymin = "source"
-ymax = "source"
+mode = "ink"
 max_height_em = 1.5
 
 [variation]
-# 把 fvar wght 轴 / 命名实例 / STAT / 轴名换成 MiSansVF 的一套（测试澎湃OS字重滑条）
 enabled = true
 reference_font = "~/Nutstore Files/SYNC/MiSansVF.ttf"
 copy_wght_axis = true
 copy_instances = true
 copy_stat = true
-drop_avar = true
+# avar: remap = 按 axis_anchors 重算（产物轴设计值 -> 原 Sarasa 轴设计值）
+avar = "remap"
+# 产物 700 端点对应 Sarasa 原版 700（Bold），不再让 900(Heavy) 去对 700
+axis_anchors = [[150, 200], [330, 400], [700, 700]]
 
 [verify]
 reference_fonts = [
-  { label = "MiSans VF（小米澎湃OS参照）", path = "~/Nutstore Files/SYNC/MiSansVF.ttf" },
+  { label = "Roboto（Google Fonts 可变字体）", path = "assets/Roboto.ttf" },
+  { label = "LXGW WenKai Screen（已修好的参照）", path = "assets/LXGWWenKaiGBScreen.ttf" },
 ]
 head_box_min_em = 1.0
 head_box_max_em = 1.6
 
 [preview]
-reference_label = "MiSans VF"
-reference_top_em = 1.044
-reference_bottom_em = 0.282
+reference_label = "LXGW WenKai Screen"
+reference_top_em = 1.1079
+reference_bottom_em = 0.3101

@@ -5,10 +5,10 @@
 做三件事（都可被配置关掉）：
   1. 复制参考字体的 fvar `wght` 轴范围 / 默认值 / 命名实例（含轴名与实例名的 name 记录）；
   2. 复制参考字体的 STAT 表（轴与 AxisValue 都换成参考字体的一套）；
-  3. 可选删除本体的 `avar` 表（参考字体没有 avar 时）。
+  3. avar：`drop` 删除 / `keep` 保留原表 / `remap` 按 axis_anchors 重新计算
+     （把产物轴的数值分段映射到原字体的设计值，并复合原 avar 的映射）。
 
-轮廓、gvar/HVAR、cmap 等一律不动。因此默认实例（fvar defaultValue）在 normalized
-坐标里仍是 0，渲染出来还是原来的 Regular；只是轴上的数值刻度换成了参考字体的刻度。
+轮廓、gvar/HVAR、cmap 等一律不动。
 """
 import argparse
 import copy
@@ -16,6 +16,67 @@ import os
 import sys
 
 import fontconfig
+
+
+def _lin(points, x):
+    """points: [(x, y), ...] 已按 x 升序；线性插值，范围外钳到端点。"""
+    if x <= points[0][0]:
+        return points[0][1]
+    if x >= points[-1][0]:
+        return points[-1][1]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x0 <= x <= x1:
+            if x1 == x0:
+                return y1
+            t = (x - x0) / (x1 - x0)
+            return y0 + t * (y1 - y0)
+    return points[-1][1]
+
+
+def _norm_design(v, axis):
+    lo, de, hi = axis
+    if v < de:
+        return (v - de) / (de - lo) if de != lo else 0.0
+    return (v - de) / (hi - de) if hi != de else 0.0
+
+
+def _remap_avar(old_axis, old_avar, new_axis, anchors):
+    """new design value -> old design value（分段线性 anchors），再复全 old_avar。"""
+    a_pts = sorted((float(v), float(u)) for v, u in anchors)
+    # 反推：给旧设计值 u，求新轴设计值 v
+    def v_of_u(u):
+        for (v0, u0), (v1, u1) in zip(a_pts, a_pts[1:]):
+            if min(u0, u1) <= u <= max(u0, u1):
+                if u1 == u0:
+                    return v0
+                return v0 + (u - u0) / (u1 - u0) * (v1 - v0)
+        if u <= a_pts[0][1]:
+            return a_pts[0][0]
+        return a_pts[-1][0]
+
+    old_seg = sorted((float(k), float(v)) for k, v in old_avar.items())
+    candidates = {float(v) for v, _ in a_pts}
+    # 旧轴上的端点/默认值 + 旧 avar 的每个断点对应的旧设计值
+    old_design = [old_axis[0], old_axis[1], old_axis[2]]
+    for s, _ in old_seg:
+        old_design.append(old_axis[1] + s * ((old_axis[1] - old_axis[0]) if s < 0 else (old_axis[2] - old_axis[1])))
+    for u in old_design:
+        candidates.add(v_of_u(u))
+
+    pts = {}
+    for v in sorted(candidates):
+        r = _norm_design(v, new_axis)
+        u = _lin(a_pts, v)
+        n_old = _norm_design(u, old_axis)
+        g = _lin(old_seg, n_old)
+        pts[round(r, 7)] = round(g, 7)
+    # 确保 -1/0/1 存在
+    for r in (-1.0, 0.0, 1.0):
+        if r not in pts:
+            v = new_axis[0] if r < 0 else (new_axis[2] if r > 0 else new_axis[1])
+            u = _lin(a_pts, v)
+            pts[r] = round(_lin(old_seg, _norm_design(u, old_axis)), 7)
+    return dict(sorted(pts.items()))
 
 
 def _copy_axis_names(ref, tgt, ids):
@@ -55,6 +116,11 @@ def apply_profile(target_path, ref_path, opts=None, log=print):
     existing = {r.nameID for r in tgt["name"].names if r.platformID == 3}
     _copy_axis_names(ref, tgt, {i for i in used_ids if i not in existing})
 
+    old_axis = (tgt_wght.minValue, tgt_wght.defaultValue, tgt_wght.maxValue)
+    old_avar = None
+    if "avar" in tgt and "wght" in tgt["avar"].segments:
+        old_avar = dict(tgt["avar"].segments["wght"])
+
     if opts.get("copy_wght_axis", True):
         log("  轴数据: wght %s/%s/%s -> %s/%s/%s" % (
             tgt_wght.minValue, tgt_wght.defaultValue, tgt_wght.maxValue,
@@ -75,9 +141,26 @@ def apply_profile(target_path, ref_path, opts=None, log=print):
         except Exception as e:  # pragma: no cover
             raise ValueError("复制 STAT 失败: %s" % e)
 
-    if opts.get("drop_avar", False) and "avar" in tgt:
+    avar_mode = opts.get("avar", "drop")
+    if avar_mode == "drop" and "avar" in tgt:
         del tgt["avar"]
-        log("  avar: 已删除（参考字体无 avar）")
+        log("  avar: 已删除")
+    elif avar_mode == "remap":
+        if old_avar is None:
+            raise ValueError("目标字体没有 avar 表，无法 remap")
+        anchors = opts.get("axis_anchors")
+        if not anchors:
+            raise ValueError("[variation].axis_anchors 缺失")
+        new_axis = (tgt_wght.minValue, tgt_wght.defaultValue, tgt_wght.maxValue)
+        new_seg = _remap_avar(old_axis, old_avar,
+                              new_axis, anchors)
+        tgt["avar"].segments["wght"] = new_seg
+        log("  avar remap: %s" % new_seg)
+    elif avar_mode == "keep":
+        log("  avar: 保留原表")
+    elif "avar" in tgt and opts.get("drop_avar", False):
+        del tgt["avar"]
+        log("  avar: 已删除")
 
     tgt.save(target_path)
     ref.close()
