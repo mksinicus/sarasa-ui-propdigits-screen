@@ -92,7 +92,7 @@ confusion. Clear the font cache and reboot afterwards; rolling back is just rest
 
 ## Building from source
 
-Requirements: [uv](https://docs.astral.sh/uv/) and Python 3.11+. The interpreter is pinned in
+Requirements: [uv](https://docs.astral.sh/uv/), Python 3.11+ and [Nushell](https://www.nushell.sh/) (the build orchestrator is a `.nu` script, tested on nu 0.117). The interpreter is pinned in
 `.python-version` and provisioned by uv; dependencies are declared in `pyproject.toml` and locked in
 `uv.lock`. `scripts/patch_metrics.py` has **no third-party dependencies**; `scripts/verify.py` and
 `scripts/preview.py` use fontTools and Pillow.
@@ -104,10 +104,10 @@ Download the upstream **VF** (variable-font) package — not the static ones —
 ```
 uv sync
 uv run python -m zipfile -e assets/upstream.zip assets/upstream
-scripts/build_variants.sh assets/upstream --out out
+scripts/build_variants.nu assets/upstream --out out
 ```
 
-`build_variants.sh` orchestrates the independent steps per variant
+`build_variants.nu` orchestrates the independent steps per variant
 (`patch_metrics.py` -> `apply_variation_profile.py` -> `verify.py` -> `preview.py`), and
 `merge_reports.py` merges the reports into `out/metrics-report.md`; `out/SHA256SUMS.txt` and
 per-variant `out/preview-<variant>.png` are written as well. Packaging is a separate step:
@@ -134,7 +134,7 @@ also take `--match <substring>` to pair one variant out of a multi-variant direc
 ## Repository layout
 
 ```
-scripts/   patch_metrics.py (zero-dep patcher), verify.py, preview.py, build_variants.sh, package_variants.py
+scripts/   patch_metrics.py (zero-dep patcher), verify.py, preview.py, build_variants.nu, package_variants.py
 docs/      preview image
 out/       built fonts + reports (git-ignored, see Releases)
 assets/    reference fonts + upstream VF download (git-ignored)

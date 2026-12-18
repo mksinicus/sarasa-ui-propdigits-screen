@@ -85,7 +85,7 @@ English version: [README.md](README.md)
 
 ## 从源码构建
 
-需要 [uv](https://docs.astral.sh/uv/) 与 Python 3.11+。解释器版本由 `.python-version` 固定、由 uv 自动准备；
+需要 [uv](https://docs.astral.sh/uv/)、Python 3.11+ 与 [Nushell](https://www.nushell.sh/)（构建编排脚本为 `.nu`，在 nu 0.117 上测试）。解释器版本由 `.python-version` 固定、由 uv 自动准备；
 依赖声明在 `pyproject.toml`、锁定于 `uv.lock`。`scripts/patch_metrics.py` **零第三方依赖**；
 `scripts/verify.py` 和 `scripts/preview.py` 使用 fontTools、Pillow。
 
@@ -96,10 +96,10 @@ English version: [README.md](README.md)
 ```
 uv sync
 uv run python -m zipfile -e assets/upstream.zip assets/upstream
-scripts/build_variants.sh assets/upstream --out out
+scripts/build_variants.nu assets/upstream --out out
 ```
 
-`build_variants.sh` 逐变体编排独立脚本（`patch_metrics.py` -> `apply_variation_profile.py` ->
+`build_variants.nu` 逐变体编排独立脚本（`patch_metrics.py` -> `apply_variation_profile.py` ->
 `verify.py` -> `preview.py`），并由 `merge_reports.py` 合并为 `out/metrics-report.md`，
 同时写出 `out/SHA256SUMS.txt` 与 `out/preview-<变体>.png`。打包是独立步骤：
 `uv run python scripts/package_variants.py assets/upstream --out out`
@@ -125,7 +125,7 @@ uv run python scripts/preview.py <上游目录> out --match=-SC --png out/previe
 ## 目录结构
 
 ```
-scripts/   patch_metrics.py（零依赖补丁器）、verify.py、preview.py、build_variants.sh、package_variants.py
+scripts/   patch_metrics.py（零依赖补丁器）、verify.py、preview.py、build_variants.nu、package_variants.py
 docs/      对比图
 out/       构建产物与报告（被 git 忽略，见 Release）
 assets/    参照字体 + 上游 VF 下载（被 git 忽略）
