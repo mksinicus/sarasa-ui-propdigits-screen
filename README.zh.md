@@ -21,18 +21,19 @@ English version: [README.md](README.md)
 | 变体 | 单轴正体 / 斜体 | 双轴 |
 | --- | --- | --- |
 | 正常 Screen | `Sarasa-Ui-VF-PD-Screen-{R}[wght].ttf` / `…-{R}-Italic[wght].ttf` | `Sarasa-Ui-VF-PD-Screen-{R}[wght,ital].ttf` |
-| Mi-Screen | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght].ttf` / `…-{R}-Italic[wght].ttf` | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght,ital].ttf` |
+| Mi-Screen | `Sarasa-Ui-VF-PD-Mi-Screen-{R}[wght].ttf` / `…-{R}-Italic[wght].ttf` | `Sarasa-Ui-VF-PD-Mi-Screen-{R}[wght,ital].ttf` |
 
-家族名为 `Sarasa Ui VF PD Screen {R}` 与 `Sarasa Ui PD VF Mi Screen {R}`。正常版使用上游
-`wght` 200–900；Mi 版把 `wght` 150–700 映射到上游 Sarasa 字重；双轴文件另加 `ital` 0–1 轴。
-产物位于 `out/`（不进 git）。
+家族名为 `Sarasa Ui VF PD Screen {R}` 与 `Sarasa Ui VF PD Mi Screen {R}`。正常版使用上游
+`wght` 200–900；Mi 版依据 MiSansVF 的 `wght` 轴，把 `wght` 150–700 映射到上游 Sarasa 字重，
+这也是 Mi-Screen 名字的来历；双轴文件另加 `ital` 0–1 轴。产物位于 `out/`（不进 git）。
+目前仅在 Xiaomi HyperOS 上测试过，未在其他 Android 系统上测试。
 
 验收包位于 `out/dist/`，每个地区四个：
 
 - `Sarasa-Ui-VF-PD-Screen-{R}-TTF-1.0.44.zip` —— 正常版单轴正体 + 斜体
 - `Sarasa-Ui-VF-PD-Screen-{R}-2in1-TTF-1.0.44.zip` —— 正常版仅双轴
-- `Sarasa-Ui-PD-VF-Mi-Screen-{R}-TTF-1.0.44.zip` —— Mi 版单轴正体 + 斜体
-- `Sarasa-Ui-PD-VF-Mi-Screen-{R}-2in1-TTF-1.0.44.zip` —— Mi 版仅双轴
+- `Sarasa-Ui-VF-PD-Mi-Screen-{R}-TTF-1.0.44.zip` —— Mi 版单轴正体 + 斜体
+- `Sarasa-Ui-VF-PD-Mi-Screen-{R}-2in1-TTF-1.0.44.zip` —— Mi 版仅双轴
 
 ## 目录结构
 

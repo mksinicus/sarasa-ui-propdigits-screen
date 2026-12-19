@@ -24,18 +24,20 @@ Chinese version: [README.zh.md](README.zh.md)
 | Variant | Single-axis upright / italic | Dual-axis |
 | --- | --- | --- |
 | Normal Screen | `Sarasa-Ui-VF-PD-Screen-{R}[wght].ttf` / `…-{R}-Italic[wght].ttf` | `Sarasa-Ui-VF-PD-Screen-{R}[wght,ital].ttf` |
-| Mi-Screen | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght].ttf` / `…-{R}-Italic[wght].ttf` | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght,ital].ttf` |
+| Mi-Screen | `Sarasa-Ui-VF-PD-Mi-Screen-{R}[wght].ttf` / `…-{R}-Italic[wght].ttf` | `Sarasa-Ui-VF-PD-Mi-Screen-{R}[wght,ital].ttf` |
 
-Family names are `Sarasa Ui VF PD Screen {R}` and `Sarasa Ui PD VF Mi Screen {R}`. The normal
+Family names are `Sarasa Ui VF PD Screen {R}` and `Sarasa Ui VF PD Mi Screen {R}`. The normal
 variant uses upstream `wght` 200–900; the Mi variant maps `wght` 150–700 to upstream Sarasa
-weights; the dual-axis files add an `ital` 0–1 axis. Outputs are in `out/` (ignored by git).
+weights based on the `wght` axis of MiSansVF, which is also the origin of the “Mi-Screen” name;
+the dual-axis files add an `ital` 0–1 axis. Outputs are in `out/` (ignored by git).
+These builds have only been tested on Xiaomi HyperOS, not on other Android variants.
 
 Packages are in `out/dist/`, four per region:
 
 - `Sarasa-Ui-VF-PD-Screen-{R}-TTF-1.0.44.zip` — normal upright + italic
 - `Sarasa-Ui-VF-PD-Screen-{R}-2in1-TTF-1.0.44.zip` — normal dual-axis only
-- `Sarasa-Ui-PD-VF-Mi-Screen-{R}-TTF-1.0.44.zip` — Mi upright + italic
-- `Sarasa-Ui-PD-VF-Mi-Screen-{R}-2in1-TTF-1.0.44.zip` — Mi dual-axis only
+- `Sarasa-Ui-VF-PD-Mi-Screen-{R}-TTF-1.0.44.zip` — Mi upright + italic
+- `Sarasa-Ui-VF-PD-Mi-Screen-{R}-2in1-TTF-1.0.44.zip` — Mi dual-axis only
 
 ## Layout
 

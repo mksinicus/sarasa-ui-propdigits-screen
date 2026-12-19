@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REGIONS = ("SC", "TC", "HC", "J", "K", "CL")
 NORMAL_FAMILY = "Sarasa Ui VF PD Screen {region}"
-MI_FAMILY = "Sarasa Ui PD VF Mi Screen {region}"
+MI_FAMILY = "Sarasa Ui VF PD Mi Screen {region}"
 
 
 def _project_version():

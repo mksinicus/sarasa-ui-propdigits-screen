@@ -14,10 +14,10 @@
 | 变体 | 单轴正体 | 单轴斜体 | 双轴 |
 | --- | --- | --- | --- |
 | 正常 Screen | `Sarasa-Ui-VF-PD-Screen-{R}[wght].ttf` | `Sarasa-Ui-VF-PD-Screen-{R}-Italic[wght].ttf` | `Sarasa-Ui-VF-PD-Screen-{R}[wght,ital].ttf` |
-| Mi-Screen | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght].ttf` | `Sarasa-Ui-PD-VF-Mi-Screen-{R}-Italic[wght].ttf` | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght,ital].ttf` |
+| Mi-Screen | `Sarasa-Ui-VF-PD-Mi-Screen-{R}[wght].ttf` | `Sarasa-Ui-VF-PD-Mi-Screen-{R}-Italic[wght].ttf` | `Sarasa-Ui-VF-PD-Mi-Screen-{R}[wght,ital].ttf` |
 
 - 共 36 个 TTF 位于 `out/`；24 个 zip 位于 `out/dist/`（每地区：正常/Mi × 单轴/2in1）。
-- 内部家族名：`Sarasa Ui VF PD Screen {R}`、`Sarasa Ui PD VF Mi Screen {R}`。
+- 内部家族名：`Sarasa Ui VF PD Screen {R}`、`Sarasa Ui VF PD Mi Screen {R}`。
 - 版本号：1.0.44。
 - `head`：`yMin=-319, yMax=1108`；`hhea`/`OS/2 typo`/`usWin` 保持上游原值（`969/-241/0`、`968/-241/0`、`968/241`）。
 - 最终字体为 `post` 3.0，保持原始字形顺序。
