@@ -106,17 +106,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_docs = sub.add_parser("docs", allow_abbrev=False, help="按 spec.toml 同步 README 与 docs/ 中的规格表格")
     p_docs.add_argument("--check", action="store_true", help="只核对、不写入，有不一致时返回 1")
 
-    p_mi = sub.add_parser("mi", allow_abbrev=False, help="从正常 SC upright VF 派生 Mi 字重轴变体")
-    p_mi.add_argument("--input", type=Path, required=True, help="正常 Sarasa Ui VF PropDigits SC upright VF")
-    p_mi.add_argument("--out", type=Path, default=None, help="输出文件（默认与输入同目录的 spec.mi.filename）")
-    p_mi.add_argument("--region", default="SC", help="地区（当前测试阶段只支持 SC）")
+    p_mi = sub.add_parser("mi", allow_abbrev=False, help="从正常地区 VF（正体或斜体）派生 Mi 字重轴变体")
+    p_mi.add_argument("--input", type=Path, required=True, help="正常 Sarasa Ui VF PropDigits 地区 VF（正体或斜体）")
+    p_mi.add_argument("--out", type=Path, default=None, help="输出文件（默认与输入同目录的 spec.mi_filename）")
+    p_mi.add_argument("--region", default="SC", help="地区（SC/TC/HC/J/K/CL，默认 SC）")
 
     p_ital = sub.add_parser("ital", allow_abbrev=False, help="合并正体/斜体单轴 VF 为 wght+ital 双轴 VF")
     p_ital.add_argument("--upright", type=Path, required=True, help="正体单轴 VF（需保留字形名）")
     p_ital.add_argument("--italic", type=Path, required=True, help="斜体单轴 VF（需保留字形名）")
     p_ital.add_argument("--out", type=Path, required=True, help="输出双轴 VF 路径")
     p_ital.add_argument("--mi", action="store_true", help="按 spec.mi 生成 Mi 字重刻度版本")
-    p_ital.add_argument("--region", default="SC", help="地区（当前测试阶段只支持 SC）")
+    p_ital.add_argument("--region", default="SC", help="地区（SC/TC/HC/J/K/CL，默认 SC）")
 
     return parser
 
@@ -570,7 +570,7 @@ def _cmd_docs(args: argparse.Namespace, spec: Spec) -> int:
 def _cmd_mi(args: argparse.Namespace, spec: Spec) -> int:
     from .mi import build_mi_vf
 
-    out = args.out or (args.input.resolve().parent / spec.mi.filename)
+    out = args.out or (args.input.resolve().parent / spec.mi_filename(args.region))
     res = build_mi_vf(args.input, out, region=args.region, spec=spec)
     print(f"Mi VF: {res['output']}")
     print(f"gvar: {res['gvar']}")

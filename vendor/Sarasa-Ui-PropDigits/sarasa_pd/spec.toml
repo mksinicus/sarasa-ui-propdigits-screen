@@ -405,7 +405,7 @@ basis = "包括 Ģ、加泰罗尼亚语 l·l、DFLT 无 CJK 语言系统、latn/
 # Mi 变体：MiSans 兼容 wght 轴（150–700，默认 330），把轴映射直接烘焙进 gvar/VarStore，不写 avar。
 [mi]
 family = "Sarasa Ui PD VF Mi"
-filename = "Sarasa-Ui-PD-VF-Mi[wght].ttf"
+filename = "Sarasa-Ui-PD-VF-Mi-{region}[wght].ttf"
 axis = [150.0, 330.0, 700.0]
 # [Mi 轴设计值, Sarasa 公开轴设计值]
 anchors = [

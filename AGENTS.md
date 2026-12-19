@@ -1,6 +1,9 @@
 # Repository rules
 
-- **Test builds:** build only the `SC` variant (`--variants SC`). Never build all six variants for a test.
-- **No packaging in test:** test builds must not be zipped/packaged. Do not run `package_variants.py` or create `dist/` for test builds; packaging is for release only and is a separate step.
+- **Builds:** release builds cover all six regions (SC/TC/HC/J/K/CL), normal Screen and Mi-Screen,
+  single-axis (upright/italic) and dual-axis (`wght`+`ital`). Font generation lives in
+  `vendor/Sarasa-Ui-PropDigits/`; finish with `scripts/patch_metrics.py`.
+- **Packaging is separate:** packaging is a separate step from building. Do not package unless
+  explicitly requested; packages go in `out/dist/`.
 - **Do not rebuild needlessly:** avoid rebuilding fonts just to clean up outputs; delete extra files instead.
 - **Config-driven data:** metric/naming/reference adjustments live in TOML config, not in Python code.

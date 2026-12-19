@@ -1,4 +1,4 @@
-# 配置文档（test 分支：head 以外的垂直度量恢复上游原值；fvar 用 MiSans 轴并重映射；名称带 test）
+# 配置文档（1.0.44 方案：head 收紧到实际墨迹，hhea/typo/usWin 保持上游原值）
 # 所有“数据调整”都在这里，脚本运行时才读取；改数字不用改 Python 代码。
 
 [schema]
@@ -6,7 +6,7 @@ version = 1
 
 [names]
 # {region} 会被替换成 SC/TC/HC/J/K/CL
-family_template = "Sarasa Ui VF PD Screen {region} test"
+family_template = "Sarasa Ui VF PD Screen {region}"
 
 [metrics]
 reference_font = "assets/Roboto.ttf"
@@ -25,19 +25,6 @@ lineGap = 0.0
 [metrics.head_box]
 mode = "ink"
 max_height_em = 1.5
-
-[variation]
-enabled = true
-reference_font = "~/Nutstore Files/SYNC/MiSansVF.ttf"
-copy_wght_axis = true
-copy_instances = true
-copy_stat = true
-# 映射固化进 gvar/HVAR（重建插值），不依赖 avar；已无 avar 表
-bake_axis = true
-avar = "drop"
-# 产物 700 端点对应 Sarasa 原版 700（Bold）→ Heavy；原 600（SemiBold）→ Demibold；
-# 其余同名实例对应：ExtraLight 200→原 200、Light 250→原 300、Regular 330→原 400
-axis_anchors = [[150, 200], [200, 200], [250, 300], [330, 400], [450, 600], [700, 700]]
 
 [verify]
 reference_fonts = [

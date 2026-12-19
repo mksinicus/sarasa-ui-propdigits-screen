@@ -1,6 +1,6 @@
 [project]
 name = "sarasa-ui-android-metrics"
-version = "1.0.43.5"
+version = "1.0.44"
 description = "Patch Sarasa Ui PropDigits vertical metrics to match Android/Roboto layout"
 readme = "README.md"
 requires-python = ">=3.11"

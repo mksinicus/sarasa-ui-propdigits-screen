@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""独立打包脚本：把 out 目录里构建好的字体打成发布用 zip。
+"""独立打包脚本：把构建好的字体打成发布用 zip。
 
-构建（build_variants.nu）和打包（本脚本）是分开的两件事：
+构建和打包（本脚本）是分开的两件事：
   - 构建：只生成字体/校验报告/预览，不产生 zip
   - 打包：只在明确发布时单独运行
 
+每个地区产出四个包：
+  - 正常单轴（正体 + 斜体）
+  - 正常双轴（2in1）
+  - Mi 单轴（正体 + 斜体）
+  - Mi 双轴（2in1）
+
 用法：
-    uv run python scripts/package_variants.py assets/upstream --out out [--config config/main.toml]
+    uv run python scripts/package_variants.py assets/upstream --out out [--config config.toml]
 """
 import argparse
 import hashlib
@@ -20,7 +26,8 @@ import fontconfig
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REGIONS = ("SC", "TC", "HC", "J", "K", "CL")
-FAMILY = "Sarasa Ui VF PD Screen {region}"
+NORMAL_FAMILY = "Sarasa Ui VF PD Screen {region}"
+MI_FAMILY = "Sarasa Ui PD VF Mi Screen {region}"
 
 
 def _project_version():
@@ -37,19 +44,18 @@ def sha256(path):
     return h.hexdigest()
 
 
-def expected_names(cfg, region):
-    tpl = (cfg or {}).get("names", {}).get("family_template", FAMILY)
-    family = tpl.format(region=region)
-    ps = family.replace(" ", "-")
-    return [ps + "[wght].ttf", ps + "-Italic[wght].ttf"]
+def family_stem(template, region):
+    family = template.format(region=region)
+    return family, family.replace(" ", "-")
 
 
 def make_zip(out_dir, regions, upstream, cfg=None, version=None):
-    """每个地区一个包，外加一个全地区合集包。"""
+    """每个地区、每个家族产出单轴包和双轴（2in1）包。"""
     version = version or _project_version()
     dist = os.path.join(out_dir, "dist")
     os.makedirs(dist, exist_ok=True)
-    prefix = (cfg or {}).get("package", {}).get("name_prefix", "Sarasa-Ui-VF-PD-Screen")
+    normal_template = (cfg or {}).get("names", {}).get("family_template", NORMAL_FAMILY)
+    mi_template = (cfg or {}).get("names", {}).get("mi_family_template", MI_FAMILY)
     notice = os.path.join(upstream, "NOTICE.md")
     licenses = [(nm, os.path.join(ROOT, nm)) for nm in ("LICENSE", "LICENSE-Sarasa")
                 if os.path.exists(os.path.join(ROOT, nm))]
@@ -60,49 +66,30 @@ def make_zip(out_dir, regions, upstream, cfg=None, version=None):
         if os.path.exists(notice):
             z.write(notice, "NOTICE.md")
 
-    selected = []
-    for region in regions:
-        for nm in expected_names(cfg, region):
-            if os.path.exists(os.path.join(out_dir, nm)):
-                selected.append(nm)
-    sums = "".join("%s  %s\n" % (sha256(os.path.join(out_dir, nm)), nm) for nm in selected)
-
-    combined = os.path.join(dist, "%s-TTF-%s.zip" % (prefix, version))
-    with zipfile.ZipFile(combined, "w", zipfile.ZIP_DEFLATED) as z:
-        for nm in selected:
-            z.write(os.path.join(out_dir, nm), nm)
-        p = os.path.join(out_dir, "metrics-report.md")
-        if os.path.exists(p):
-            z.write(p, "metrics-report.md")
-        z.writestr("SHA256SUMS.txt", sums)
-        for region in regions:
-            png = os.path.join(out_dir, "preview-%s.png" % region)
-            if os.path.exists(png):
-                z.write(png, os.path.basename(png))
-        add_common(z)
-    print("[*] %s" % combined)
-
-    made = [combined]
-    for region in regions:
-        files = expected_names(cfg, region)
+    def write_package(path, files):
         missing = [nm for nm in files if not os.path.exists(os.path.join(out_dir, nm))]
         if missing:
-            print("  ! 跳过 %s 变体包，缺少 %s" % (region, ", ".join(missing)), file=sys.stderr)
-            continue
-        path = os.path.join(dist, "%s-%s-TTF-%s.zip" % (prefix, region, version))
-        region_sums = "".join("%s  %s\n" % (sha256(os.path.join(out_dir, nm)), nm)
-                              for nm in files)
+            print("  ! 跳过 %s，缺少 %s" % (path, ", ".join(missing)), file=sys.stderr)
+            return None
+        sums = "".join("%s  %s\n" % (sha256(os.path.join(out_dir, nm)), nm) for nm in files)
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
             for nm in files:
                 z.write(os.path.join(out_dir, nm), nm)
-            for extra in ("metrics-report-%s.md" % region, "preview-%s.png" % region):
-                p = os.path.join(out_dir, extra)
-                if os.path.exists(p):
-                    z.write(p, extra)
-            z.writestr("SHA256SUMS.txt", region_sums)
+            z.writestr("SHA256SUMS.txt", sums)
             add_common(z)
         print("[*] %s" % path)
-        made.append(path)
+        return path
+
+    made = []
+    for region in regions:
+        for template in (normal_template, mi_template):
+            _, stem = family_stem(template, region)
+            for tag, files in (("TTF", [stem + "[wght].ttf", stem + "-Italic[wght].ttf"]),
+                               ("2in1-TTF", [stem + "[wght,ital].ttf"])):
+                path = os.path.join(dist, "%s-%s-%s.zip" % (stem, tag, version))
+                result = write_package(path, files)
+                if result:
+                    made.append(result)
     return made
 
 

@@ -1,44 +1,43 @@
 # test 分支阶段记录（2026-12-19）
 
-测试目标：用 MiSansVF 的可变字体数据实验小米澎湃OS 的字重滑条与默认最细字重问题；只构建 SC、只构建正体、不打包。字体名带 `test`。本分支暂不合并，等上游 fork 后在生成 VF 阶段做裁剪。
+测试目标：构建 Sarasa Ui PropDigits 1.0.44 的 Screen 版，并基于 vendor 中的派生工具加入 Mi-Screen 与 `wght`+`ital` 双轴版本。六地区（SC/TC/HC/J/K/CL）全部变体完成后，本分支合并回 master；不推送、不发布 release。
 
-## 配置化
+## vendor 与本仓库分工
 
-- `config.toml`：所有度量/命名/参考字体/校验阈值/字重映射数据，运行时读取；`config/main.toml` 保留主线配置。
-- 名称：`Sarasa Ui VF PD Screen SC test`。
-- 垂直度量：恢复上游原值（hhea `969/-241/0`、OS/2 typo `968/-241/0`、usWin `968/241` 未动）；只保留 `head` 墨迹盒收紧：`yMin=-319, yMax=1108`（上游 `-549/1323` → SC 实际墨迹）。
-- 构建编排：`scripts/build_variants.nu`（Nushell，删除旧 `build_variants.sh`）；`--upright-only` 可只构建正体。构建与打包分离，打包仍用 `scripts/package_variants.py`。
+- `vendor/Sarasa-Ui-PropDigits/`：上游 1.0.44 的 subtree（fork）。字重轴 Mi 派生（`sarasa_pd/mi.py`）、正/斜体双轴合并（`sarasa_pd/ital.py`）与新的 CLI 子命令都在这里。
+- 本仓库：对 vendor 产出的字体做 Screen 收尾（`scripts/patch_metrics.py`：只收紧 `head` 墨迹盒并设定家族名），以及独立打包（`scripts/package_variants.py`）。
 
-## 字重轴映射（最终方案）
+## 产出
 
-- `fvar wght`：`150 / 330 / 700`（默认 330），10 个命名实例和 STAT（Format 1）来自 MiSansVF。
-- 锚点：`[[150, 200], [200, 200], [250, 300], [330, 400], [450, 600], [700, 700]]`
-  - 150–200 → 原版 Sarasa 200
-  - ExtraLight 200 → 原 200
-  - Light 250 → 原 300
-  - Regular 330 → 原 400（默认）
-  - Demibold 450 → 原 600（原 SemiBold 移作 Demibold）
-  - Heavy 700 → 原 700（原 Bold；原 900 Heavy 不再可达）
-  - 其余实例按锚点间线性插值：Normal 305 → ~369、Medium 380 → ~483、Semibold 520 → ~628、Bold 630 → ~672。
-- **关键发现**：系统/渲染端（实测 Pillow/FreeType）不应用 `avar`；最初用 `avar remap` 的方案在 700 时会按线性归一化直接落到原版 900。Pillow 墨迹测试证明：改 avar 无效，而 fontTools instancer 按规范得到原 700。
-- 因此把映射烘焙进 `gvar/HVAR`，不再写 `avar`：`scripts/bake_weight_axis.py` 从原版按采样刻度（150、200、250、290、330、390、450、700）并行实例化静态母版（7 个旧刻度，约 35s），再用 `varLib.build` 重建 VF（约 5–6 分钟）；`apply_variation_profile.py` 在 `bake_axis = true` 时自动调用。
-- 验证结果：Pillow 渲染测试版 700 墨迹像素 23255 ≈ 原版 700 的 23257，原版 900 为 27405；330=原 400、450=原 600、150≈原 200，默认轮廓逐点一致。
-- 重新烘焙后体积从 ~34MB 涨到 ~76MB：主要是 `gvar` 19MB → 61.7MB（8 套母版全点差分，`varLib` 未做稀疏/IUP 优化）。后续计划：fork 上游，在其“从静态生成 VF”阶段做裁剪。
+每个地区（SC/TC/HC/J/K/CL）三种单轴/双轴文件：
 
-## 打包/构建
+| 变体 | 单轴正体 | 单轴斜体 | 双轴 |
+| --- | --- | --- | --- |
+| 正常 Screen | `Sarasa-Ui-VF-PD-Screen-{R}[wght].ttf` | `Sarasa-Ui-VF-PD-Screen-{R}-Italic[wght].ttf` | `Sarasa-Ui-VF-PD-Screen-{R}[wght,ital].ttf` |
+| Mi-Screen | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght].ttf` | `Sarasa-Ui-PD-VF-Mi-Screen-{R}-Italic[wght].ttf` | `Sarasa-Ui-PD-VF-Mi-Screen-{R}[wght,ital].ttf` |
 
-- 测试只构建 SC、只构建正体；`out-test/` 当前仅保留正体 TTF、报告、预览与 `SHA256SUMS.txt`；不进 git（`.gitignore`）。
-- 产物已拷到 `~/Nutstore Files/SYNC/Sarasa-Ui-VF-PD-Screen-SC-test[wght].ttf`（sha256 `e446ccf4…`）。
-- 烘焙缓存：`assets/baked-cache/` 下保留了原始无 avar 母版与最终烘焙产物（assets 被 git 忽略，仅本机）。
+- 共 36 个 TTF 位于 `out/`；24 个 zip 位于 `out/dist/`（每地区：正常/Mi × 单轴/2in1）。
+- 内部家族名：`Sarasa Ui VF PD Screen {R}`、`Sarasa Ui PD VF Mi Screen {R}`。
+- 版本号：1.0.44。
+- `head`：`yMin=-319, yMax=1108`；`hhea`/`OS/2 typo`/`usWin` 保持上游原值（`969/-241/0`、`968/-241/0`、`968/241`）。
+- 最终字体为 `post` 3.0，保持原始字形顺序。
+
+## 字重与双轴
+
+- 正常版：`wght 200–900`，默认 400，6 个命名实例；双轴加 `ital 0–1`，共 12 个实例。
+- Mi 版：`wght 150–700`，默认 330，10 个命名实例；锚点 `[[150,200],[200,200],[250,300],[330,400],[450,600],[700,700]]`；映射烘焙在 `gvar/HVAR`，无 `avar`。双轴共 20 个实例。
+- `STAT`：正常版单轴/双轴的 wght 为 Format 2，Roman 为 Format 3（`LinkedValue=1`）；Mi 版全为 Format 1。
+- 双轴合并：同名字形共享；不兼容的斜体字形复制为 `I.<name>`；`rvrn` 经 FeatureVariations 在 `ital ≥ 1/16384` 时切换；GSUB/GPOS/GDEF/MVAR/HVAR 合并后重建 STAT。
+
+## 验证结果
+
+- 36 个最终字体元数据逐项核对通过：名称（含本地化记录）、`fvar` 轴范围与实例数、`STAT` 格式与值、`head` 墨迹盒、垂直度量、`post`、Mi 无 `avar`。
+- 双轴合并抽样（8 段文本、每地区正/斜体）：
+  - 正常版：6 字重 × 8 段 = 1026 字形/地区，单轴与双轴 `ital=0/1` 的 GID、advance、offset 完全一致（6 地区全过）。
+  - Mi 版：10 字重 × 8 段 = 1710 字形/地区；插值字重个别字形 advance 差 1 单位。SC/TC/HC 各 4/80 个文本样本有差异，J/K/CL 各 5/80；GID 与 offset 一致。
+- 单轴最终字体相对 vendor 中间产物仅做 `post` 3.0、`head`/名称收尾。
 
 ## 相关提交
 
-- `6c99087` test: rewrite build orchestrator in Nushell (build_variants.nu)
-- `e2edfd7` test: restore upstream hhea/typo metrics (keep head ink box only)
-- `0befdab` test: per-name wght anchors (150-200 clamped, Light->300, Demibold->600, Heavy->700)
-- `c6922a2` test: bake wght axis mapping into gvar (no avar): 150/330/700, 150-200->200, Heavy=700
-
-## 待办
-
-- 等师父 fork 上游后，在上游生成 VF 的阶段做裁剪，替代当前 `varLib` 重建的体积膨胀方案。
-- test 分支暂不合并。
+- `7d01123` test: update Sarasa-Ui-PropDigits to 1.0.44 and add Mi wght variant builder
+- `6ccff56` test: add wght+ital VF merger and CLI

@@ -1,4 +1,4 @@
-"""从正常 SC upright VF 派生 Mi 轴变体：只改写坐标与区域，不重建 gvar 轮廓。
+"""从正常地区 VF（正体或斜体）派生 Mi 轴变体：只改写坐标与区域，不重建 gvar 轮廓。
 
 映射锚点来自 spec.toml [mi]：Mi 轴用户值 -> 原 Sarasa wght 用户值。
 旧 VF 的 gvar/VarStore 支持坐标都处于旧 fvar+avar 的归一化空间；这里按
@@ -337,37 +337,48 @@ def _set_name(font: TTFont, name_id: int, value: str) -> None:
         table.setName(value, name_id, 3, 1, 0x0409)
 
 
-def _update_names_and_axes(font: TTFont, region: str, spec: Spec) -> dict[str, Any]:
+def _is_italic(font: TTFont) -> bool:
+    style = font["name"].getDebugName(2) or ""
+    return style.strip().lower().startswith("italic")
+
+
+def _update_names_and_axes(
+    font: TTFont, region: str, spec: Spec, *, italic: bool = False
+) -> dict[str, Any]:
     from .spec import opentype_version
 
     mi = spec.mi
     r = spec.region(region)
-    family = mi.family
-    local_family = f"{r.local_family} {' '.join(family.split()[1:])}"
-    ps = family.replace(" ", "-")
-    var_ps_prefix = "".join(ch for ch in ps if ch.isascii() and ch.isalnum())
+    family = spec.mi_family(region)
+    local_family = spec.mi_family_local(region)
+    ps = spec.mi_ps_family(region)
+    style = "Italic" if italic else "Regular"
+    full_name = f"{family} Italic" if italic else family
+    ps_name = f"{ps}-Italic" if italic else ps
+    var_ps_prefix = "".join(ch for ch in ps_name if ch.isascii() and ch.isalnum())
     ver_str = (
         f"Version {opentype_version(spec.version)}; project {spec.version}; "
         f"{Path(r.source_han_vf).stem} + Inter VF; PD Mi"
     )
     for nid, val in (
         (1, family),
-        (2, "Regular"),
-        (4, family),
+        (2, style),
+        (4, full_name),
         (5, ver_str),
-        (6, ps),
+        (6, ps_name),
         (16, family),
-        (17, "Regular"),
+        (17, style),
         (25, var_ps_prefix),
     ):
         _set_name(font, nid, val)
-    font["name"].setName(f"{ps};{spec.version}", 3, 3, 1, 0x0409)
+    font["name"].setName(f"{ps_name};{spec.version}", 3, 3, 1, 0x0409)
+    local_full = f"{local_family} Italic" if italic else local_family
     for nid, val in (
         (1, local_family),
-        (2, "Regular"),
-        (4, local_family),
+        (2, style),
+        (4, local_full),
         (16, local_family),
-        (17, "Regular"),
+        (17, style),
     ):
         font["name"].setName(val, nid, 3, 1, r.local_lang_id)
 
@@ -381,9 +392,15 @@ def _update_names_and_axes(font: TTFont, region: str, spec: Spec) -> dict[str, A
         inst.coordinates = {"wght": float(inst_spec.value)}
         inst.flags = 0
         inst.subfamilyNameID = font["name"].addName(
-            inst_spec.name, platforms=((3, 1, 0x0409),)
+            ("Italic" if inst_spec.name == "Regular" else f"{inst_spec.name} Italic")
+            if italic
+            else inst_spec.name,
+            platforms=((3, 1, 0x0409),),
         )
-        inst_ps = ps if inst_spec.name == "Regular" else f"{ps}-{inst_spec.name}"
+        if italic:
+            inst_ps = ps_name if inst_spec.name == "Regular" else f"{ps}-{inst_spec.name}Italic"
+        else:
+            inst_ps = ps if inst_spec.name == "Regular" else f"{ps}-{inst_spec.name}"
         inst.postscriptNameID = font["name"].addName(
             inst_ps, platforms=((3, 1, 0x0409),)
         )
@@ -399,7 +416,11 @@ def _update_names_and_axes(font: TTFont, region: str, spec: Spec) -> dict[str, A
         {
             "tag": "ital",
             "name": "Italic",
-            "values": [{"value": 0.0, "name": "Roman", "flags": 0x2}],
+            "values": (
+                [{"value": 1.0, "name": "Italic", "flags": 0}]
+                if italic
+                else [{"value": 0.0, "name": "Roman", "flags": 0x2}]
+            ),
         },
     ]
     buildStatTable(font, axes)
@@ -418,8 +439,7 @@ def build_mi_vf(
     spec = spec or load_spec()
     font = TTFont(input_path, recalcTimestamp=False)
     try:
-        if region.upper() != "SC":
-            raise ValueError("当前测试阶段 Mi 变体只支持 SC")
+        italic = _is_italic(font)
         # 必须在删除 avar 之前读取旧设计空间（支持坐标在旧 avar 之后的归一化空间）
         amap = AxisMap.build(font, spec.mi)
         if "avar" in font:
@@ -429,7 +449,7 @@ def build_mi_vf(
         for tag in ("GDEF", "HVAR", "MVAR"):
             if tag in font and hasattr(font[tag].table, "VarStore"):
                 var_stats[tag] = _transform_varstore(font[tag].table.VarStore, amap)
-        name_stats = _update_names_and_axes(font, region, spec)
+        name_stats = _update_names_and_axes(font, region, spec, italic=italic)
         # 清理旧正常 VF 遗留的未被 fvar/STAT 引用的名字
         from .vf.names import prune_unreferenced_variable_names
 

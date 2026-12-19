@@ -671,10 +671,9 @@ def apply_metadata(font, u, i, plan, *, mi=False, region="SC", spec=None):
 
     r = spec.region(region)
     if mi:
-        mi_spec = spec.mi
-        family = mi_spec.family
-        local_family = f"{r.local_family} {' '.join(family.split()[1:])}"
-        ps = family.replace(" ", "-")
+        family = spec.mi_family(region)
+        local_family = spec.mi_family_local(region)
+        ps = spec.mi_ps_family(region)
         var_ps_prefix = "".join(ch for ch in ps if ch.isascii() and ch.isalnum())
         ver_str = (
             f"Version {opentype_version(spec.version)}; project {spec.version}; "
@@ -748,7 +747,7 @@ def apply_metadata(font, u, i, plan, *, mi=False, region="SC", spec=None):
             for w in spec.weights
         ]
     ital_values = [
-        {"value": 0.0, "name": "Roman", "flags": 0x2},
+        {"value": 0.0, "name": "Roman", **({} if mi else {"linkedValue": 1.0}), "flags": 0x2},
         {"value": 1.0, "name": "Italic", "flags": 0},
     ]
     buildStatTable(

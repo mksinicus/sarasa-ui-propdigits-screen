@@ -161,6 +161,20 @@ class Spec:
         r = self.region(region)
         return f"{r.local_family} Ui VF PD {r.code}"
 
+    def mi_family(self, region: str) -> str:
+        return f"{self.mi.family} {self.region(region).code}"
+
+    def mi_ps_family(self, region: str) -> str:
+        ps = self.mi.family.replace(" ", "-")
+        return f"{ps}-{self.region(region).code}"
+
+    def mi_family_local(self, region: str) -> str:
+        r = self.region(region)
+        return f"{r.local_family} {' '.join(self.mi.family.split()[1:])} {r.code}"
+
+    def mi_filename(self, region: str) -> str:
+        return self.mi.filename.format(region=self.region(region).code)
+
     def static_family(self, region: str) -> str:
         return f"Sarasa Ui PD {self.region(region).code}"
 
