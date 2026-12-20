@@ -4,7 +4,8 @@
 
 字体生成本身已经放在 fork 出来的 vendor 仓库 [`vendor/Sarasa-Ui-PropDigits`](vendor/Sarasa-Ui-PropDigits/)
 （上游 1.0.44）。本仓库只做 Screen 收尾——把 `head.yMin/yMax` 收紧到实际墨迹盒并设置家族名——以及打包。
-`hhea`、`OS/2` typo 与 `usWin` 保持上游原值。
+`hhea`、`OS/2` typo 与 `usWin` 保持上游原值。`head` 墨迹盒的做法沿用
+[LXGW WenKai Screen](https://github.com/lxgw/LxgwWenKai-Screen)，其 Screen 变体同样修正了这一包围盒。
 
 > [!CAUTION]
 >
@@ -39,10 +40,10 @@ English version: [README.md](README.md)
 
 ```
 vendor/Sarasa-Ui-PropDigits/  字体源码 + Mi / ital 派生工具（subtree）
-scripts/                      patch_metrics.py、verify.py、preview.py、package_variants.py
+scripts/                      patch_metrics.py、verify.py、preview.py、package_variants.py、fontconfig.py
 config.toml                   Screen 度量 / 命名配置
 out/                          1.0.44 字体与 out/dist/ 验收包（被 git 忽略）
-assets/                       参照字体（被 git 忽略）
+assets/                       上游字体与参考字体（Roboto、LXGW WenKai Screen、MiSansVF；被 git 忽略）
 ```
 
 ## 授权与致谢
@@ -53,5 +54,8 @@ assets/                       参照字体（被 git 忽略）
 - 直接上游：[Mr-Drinking/Sarasa-Ui-PropDigits](https://github.com/Mr-Drinking/Sarasa-Ui-PropDigits/)
 - 更上游：[Sarasa Gothic](https://github.com/be5invis/sarasa-gothic)（Renzhi Li / Belleve Invis）、
   Source Han Sans（Adobe）、Inter、Google、Shanggu 字形。
+- Screen 构建参考：[LXGW WenKai Screen](https://github.com/lxgw/LxgwWenKai-Screen)。
+- Mi 字重刻度参考：MiSansVF（Mi 版 `wght` 150–700 映射的依据）。
+  `assets/` 中的 Roboto、LXGW WenKai Screen 与 MiSansVF 仅作参考，不随本仓库分发。
 
 这是非官方构建，与任何上游作者无隶属或背书关系。

@@ -6,4 +6,4 @@
 - **Packaging is separate:** packaging is a separate step from building. Do not package unless
   explicitly requested; packages go in `out/dist/`.
 - **Do not rebuild needlessly:** avoid rebuilding fonts just to clean up outputs; delete extra files instead.
-- **Config-driven data:** metric/naming/reference adjustments live in TOML config, not in Python code.
+- **Config-driven data:** metric/naming adjustments live in TOML config, not in Python code.

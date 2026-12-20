@@ -1,25 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""改字体垂直度量（并对齐 Android 默认字体 Roboto），可选改字体名。
+"""收紧 VF 字体的 head 墨迹盒并可选改字体名。
 
-度量部分
---------
-Android（Minikin/FreeType）用 hhea 的 ascender/descender/lineGap 决定行盒高度，
-很多 App 又按 Roboto 的 1.171875 em 行高（1900/-500/0 @ UPM 2048）做布局。
-字体自身行高偏大时（如 Sarasa Ui VF 为 1.21 em），文字在固定行盒里会偏下、
-底部被裁，表现为"基线不对/显示异常"。霞鹜文楷屏幕阅读版用的就是这个 trick。
+Screen 版只把 head 的 yMin/yMax 收紧到实际墨迹盒，并重写 name 表里的
+家族名/全名/PostScript 名（ID 1/3/4/6/16/21/22），使 Android 的
+FontMetrics(top+bottom) 不再虚高。
+hhea / OS/2 typo / usWin 默认保持字体原值；可用配置或 CLI 参数显式覆盖。
 
 只做字节级改写，不重新编译轮廓：
-    hhea : ascender(4) descender(6) lineGap(8)
-    OS/2 : sTypoAscender(68) sTypoDescender(70) sTypoLineGap(72)
-           [可选] usWinAscent(74) usWinDescent(76)
-再重算 hhea/OS-2 的 checksum、table directory 记录、head.checkSumAdjustment。
-
-改名部分（--rename-suffix）
---------------------------
-重写 name 表里的家族名/全名/PostScript 名（ID 1/3/4/6/16/17/21/22）并重建
-sfnt 容器（表内容不变，只是偏移与校验和重算），这样补丁版可以和原版共存、
-在字体选择器里一眼分清。
+    head : yMin(38) yMax(42)
+    hhea : ascender(4) descender(6) lineGap(8)          [可选]
+    OS/2 : sTypoAscender(68) sTypoDescender(70) sTypoLineGap(72)  [可选]
+           usWinAscent(74) usWinDescent(76)            [可选]
+再重算相关表的 checksum、table directory 记录、head.checkSumAdjustment。
 """
 import argparse
 import hashlib
@@ -30,14 +23,8 @@ from array import array
 
 import fontconfig
 
-ROBOTO_UPEM = 2048
-ROBOTO_ASC = 1900
-ROBOTO_DESC = -500
-ROBOTO_GAP = 0
-
 HEAD_MAGIC = 0xB1B0AFBA
 NAME_IDS_RENAME = (1, 3, 4, 6, 16, 17, 21, 22)
-NAME_IDS_PS = (6,)
 
 
 def checksum(buf):
@@ -143,16 +130,6 @@ def ink_box(data, tables, upem, max_height=1.5):
         ymin = min(ymin, bb[1])
         ymax = max(ymax, bb[3])
     return ymin, ymax
-
-
-def target_metrics(upem, asc, desc, gap):
-    if asc is None:
-        asc = int(round(ROBOTO_ASC * upem / ROBOTO_UPEM))
-    if desc is None:
-        desc = int(round(ROBOTO_DESC * upem / ROBOTO_UPEM))
-    if gap is None:
-        gap = int(round(ROBOTO_GAP * upem / ROBOTO_UPEM))
-    return asc, desc, gap
 
 
 def read_metrics(data, tables):
@@ -289,7 +266,7 @@ def set_family_names(blob, family, log):
     return build_name(fmt, records, lang_tags), meta
 
 
-def filename_for_family(orig_name, stem, old_family, italic):
+def filename_for_family(orig_name, stem, old_family):
     """把原文件名里的地区记号之后的尾巴（[wght] / -Italic[wght] / -Static）接到新 stem 上。"""
     base, ext = os.path.splitext(orig_name)
     region = (old_family or "").split()[-1] if old_family else ""
@@ -353,18 +330,21 @@ def rename_name_table(blob, suffix, log):
 
 def patch_bytes(data, asc=None, desc=None, gap=None, win_cover_ink=False,
                 rename_suffix=None, dry_run=False, bbox="keep", set_family=None,
-                typo=None, win=None, bbox_box=None):
-    version, num_tables, tables = read_directory(data)
+                typo=None, win=None, ink_max_height=1.5):
+    version, _, tables = read_directory(data)
     for need in ("head", "hhea", "OS/2"):
         if need not in tables:
             raise ValueError("缺少 %s 表，无法安全修改" % need)
     upem = upem_of(data, tables)
     before = read_metrics(data, tables)
-    tasc, tdesc, tgap = target_metrics(upem, asc, desc, gap)
+    base_asc, base_desc, base_gap = before["hhea"]
+    tasc = base_asc if asc is None else asc
+    tdesc = base_desc if desc is None else desc
+    tgap = base_gap if gap is None else gap
     if typo is not None:
         ty_asc, ty_desc, ty_gap = typo
     else:
-        ty_asc, ty_desc, ty_gap = tasc, tdesc, tgap
+        ty_asc, ty_desc, ty_gap = before["typo"]
     if not (-32768 <= tasc <= 32767 and -32768 <= tdesc <= 32767 and -32768 <= tgap <= 32767):
         raise ValueError("目标度量超出 int16 范围")
 
@@ -384,18 +364,12 @@ def patch_bytes(data, asc=None, desc=None, gap=None, win_cover_ink=False,
 
     ho = tables["head"]["offset"]
     if bbox != "keep":
-        if bbox == "box":
-            ymin, ymax = bbox_box
-        elif bbox == "roboto":
-            ymin = int(round(-555 * upem / 2048))
-            ymax = int(round(2163 * upem / 2048))
-        elif bbox == "ink":
-            got = ink_box(data, tables, upem)
-            if not got:
-                raise ValueError("没有 glyf 表，--bbox ink 不可用")
-            ymin, ymax = got
-        else:
+        if bbox != "ink":
             raise ValueError("未知 --bbox 模式: %s" % bbox)
+        got = ink_box(data, tables, upem, ink_max_height)
+        if not got:
+            raise ValueError("没有 glyf 表，--bbox ink 不可用")
+        ymin, ymax = got
         put16(ho + 38, ymin, "head.yMin")
         put16(ho + 42, ymax, "head.yMax")
 
@@ -497,7 +471,7 @@ def describe(info, name):
 
 
 def add_filename_suffix(name, token):
-    """把 -Android 之类的 token 插在 -Italic 与 [wght] 之前。"""
+    """把 token 插在 -Italic 与 [wght] 之前。"""
     stem, ext = os.path.splitext(name)
     if not token or token in stem:
         return name
@@ -528,7 +502,7 @@ def collect(inputs):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="改字体垂直度量为 Android Roboto 比例（可选改名）")
+    ap = argparse.ArgumentParser(description="收紧 head 墨迹盒并设置 Screen 字体名")
     ap.add_argument("inputs", nargs="+", help="ttf/otf 文件或目录")
     ap.add_argument("--config", default=None, help="配置文档（TOML；默认仓库根 config.toml）")
     ap.add_argument("--out", default="out", help="输出目录（默认 out）")
@@ -548,11 +522,10 @@ def main(argv=None):
     ap.add_argument("--gap", type=int, default=None, help="覆盖 lineGap")
     ap.add_argument("--win-cover-ink", action="store_true",
                     help="把 usWinAscent/Descent 改成 head 包围盒（仅 Windows 排版需要）")
-    ap.add_argument("--bbox", choices=("ink", "roboto", "keep", "source_font"), default=None,
+    ap.add_argument("--bbox", choices=("ink", "keep"), default=None,
                     help="重写 head 的 yMin/yMax（Skia 的 FontMetrics.top/bottom 来源）："
-                         "ink=真实墨迹、排除竖排假名重复符；"
-                         "roboto=与 Google Roboto 同比例；source_font=用配置参考字体的 head 盒；"
-                         "keep=不动；未给时读配置 [metrics.head_box].mode")
+                         "ink=真实墨迹、排除竖排假名重复符；keep=不动；"
+                         "未给时读配置 [metrics.head_box].mode")
     ap.add_argument("--dry-run", action="store_true", help="只计算并打印，不写文件")
     ap.add_argument("--sha256", action="store_true", help="同时输出 SHA-256 清单")
     args = ap.parse_args(argv)
@@ -582,7 +555,7 @@ def main(argv=None):
         def cfg_metric(section, key):
             if not cfg:
                 return None
-            em = fontconfig.metric_em(cfg, section, key, upem)
+            em = fontconfig.metric_em(cfg, section, key)
             return None if em is None else int(round(em * upem))
 
         asc = args.asc if args.asc is not None else cfg_metric("hhea", "ascender")
@@ -596,21 +569,14 @@ def main(argv=None):
         bbox = args.bbox
         if bbox is None:
             bbox = (cfg or {}).get("metrics", {}).get("head_box", {}).get("mode", "ink")
-        bbox_box = None
-        if bbox == "source_font":
-            ymin_em = fontconfig.metric_em(cfg, "head_box", "ymin", upem) if cfg else None
-            ymax_em = fontconfig.metric_em(cfg, "head_box", "ymax", upem) if cfg else None
-            if ymin_em is None or ymax_em is None:
-                raise SystemExit("bbox=source_font 需要配置 [metrics.head_box] ymin/ymax")
-            bbox_box = (int(round(ymin_em * upem)), int(round(ymax_em * upem)))
-            bbox = "box"
+        ink_max_height = float((cfg or {}).get("metrics", {}).get("head_box", {}).get("max_height_em", 1.5))
 
         try:
             out, info = patch_bytes(data, asc, desc, gap,
-                                    args.win_cover_ink or bool((cfg or {}).get("metrics", {}).get("set_win", False)),
+                                    args.win_cover_ink,
                                     args.rename_suffix, args.dry_run,
                                     bbox, args.set_family,
-                                    typo=typo, win=win, bbox_box=bbox_box)
+                                    typo=typo, win=win, ink_max_height=ink_max_height)
         except ValueError as e:
             print("    ! 跳过: %s" % e, file=sys.stderr)
             continue
@@ -624,8 +590,7 @@ def main(argv=None):
                 stem = args.filename_stem or fm.get("ps")
                 if not stem:
                     raise ValueError("给了 --set-family 但没算出文件名主干")
-                out_name = filename_for_family(name, stem, fm.get("old_family"),
-                                               fm.get("italic"))
+                out_name = filename_for_family(name, stem, fm.get("old_family"))
             elif args.rename_suffix:
                 out_name = add_filename_suffix(name, "-" + args.rename_suffix.strip())
         except ValueError as e:

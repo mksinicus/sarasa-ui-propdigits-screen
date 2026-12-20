@@ -8,10 +8,6 @@ version = 1
 # {region} 会被替换成 SC/TC/HC/J/K/CL
 family_template = "Sarasa Ui VF PD Screen {region}"
 
-[metrics]
-reference_font = "assets/Roboto.ttf"
-set_win = false
-
 [metrics.hhea]
 ascender = 0.969       # 上游原值 969 / 1000
 descender = -0.241     # 上游原值 -241 / 1000
@@ -27,14 +23,5 @@ mode = "ink"
 max_height_em = 1.5
 
 [verify]
-reference_fonts = [
-  { label = "Roboto（Google Fonts 可变字体）", path = "assets/Roboto.ttf" },
-  { label = "LXGW WenKai Screen（已修好的参照）", path = "assets/LXGWWenKaiGBScreen.ttf" },
-]
 head_box_min_em = 1.0
 head_box_max_em = 1.6
-
-[preview]
-reference_label = "LXGW WenKai Screen"
-reference_top_em = 1.1079
-reference_bottom_em = 0.3101

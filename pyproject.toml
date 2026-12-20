@@ -1,7 +1,7 @@
 [project]
 name = "sarasa-ui-android-metrics"
 version = "1.0.44"
-description = "Patch Sarasa Ui PropDigits vertical metrics to match Android/Roboto layout"
+description = "Screen builds of Sarasa Ui PropDigits VF: tighten head ink box and set family names"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

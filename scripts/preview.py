@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""画行盒对比图：把四份字体按下同一个基线渲染，再叠加各自的 hhea 行盒与
-FontMetrics 盒（来自 head 表）——Android 的怪基线就是这两套盒子不一致造成的。
+"""画行盒对比图：把原版与补丁后字体按同一个基线渲染，叠加各自的 hhea 行盒与
+FontMetrics 盒（来自 head 表），用于对比 head 收紧前后的差别。
 
 用法：
-    python scripts/preview.py ORIG_DIR OUT_DIR [--png out/preview.png]
+    python scripts/preview.py ORIG_DIR PATCHED_DIR [--png out/preview.png]
 
 需要 Pillow（仅用于出图，补丁本身不需要）。
 """
@@ -14,13 +14,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import patch_metrics as pm
-import fontconfig
-
-TARGET_ASC = 1900 / 2048.0   # Android Roboto 的 ascent 比例
-TARGET_DESC = 500 / 2048.0
-TARGET_LINE = TARGET_ASC + TARGET_DESC  # 1.171875 em
-
-WENKAI_STYLE = (60, 90, 200)   # 文楷 Screen 的 FontMetrics 盒，作为参照
 
 
 def load(path):
@@ -33,7 +26,7 @@ def load(path):
     ho = t["head"]["offset"]
     ymin = int.from_bytes(d[ho + 38:ho + 40], "big", signed=True)
     ymax = int.from_bytes(d[ho + 42:ho + 44], "big", signed=True)
-    return dict(upem=upem, asc=asc, desc=desc, gap=gap, m=m,
+    return dict(upem=upem, asc=asc, desc=desc, gap=gap,
                 top=ymax / upem, bottom=-ymin / upem)
 
 
@@ -66,13 +59,7 @@ def main():
     ap.add_argument("--size", type=int, default=40)
     ap.add_argument("--match", default=None,
                     help="只处理文件名含该子串的字体（多地区目录配对用），如 \"-TC\"")
-    ap.add_argument("--config", default=None, help="配置文档（TOML；默认仓库根 config.toml）")
     args = ap.parse_args()
-    cfg = fontconfig.load(args.config) if (args.config or os.path.exists(fontconfig.DEFAULT_CONFIG)) else None
-    pv = (cfg or {}).get("preview", {})
-    ref_label = pv.get("reference_label", "文楷 Screen")
-    ref_top = float(pv.get("reference_top_em", 1.1079))
-    ref_bottom = float(pv.get("reference_bottom_em", 0.3101))
 
     from PIL import Image, ImageDraw, ImageFont
 
@@ -118,10 +105,6 @@ def main():
         dashed(d, pad, W - pad, base - int(round(info["asc"] * size / info["upem"])), (150, 150, 150))
         dashed(d, pad, W - pad, base + int(round(-info["desc"] * size / info["upem"])), (150, 150, 150))
 
-        # 参照字体的 FontMetrics 盒（蓝色虚线）
-        dashed(d, pad, W - pad, base - int(round(ref_top * size)), WENKAI_STYLE, dash=3, gap=4)
-        dashed(d, pad, W - pad, base + int(round(ref_bottom * size)), WENKAI_STYLE, dash=3, gap=4)
-
         d.line([pad, base, W - pad, base], fill=(0, 0, 0))
         f = ImageFont.truetype(path, size)
         d.text((pad + 14, base), text, font=f, fill=(0, 0, 0), anchor="ls")
@@ -133,20 +116,20 @@ def main():
         y = top + box_h + gap_y
 
     d.text((pad, H - 46),
-           "四行共用同一条基线（黑线）：文字落点完全相同，唯一的差别是盒子。",
+           "各行共用同一条基线（黑线）：文字落点完全相同，唯一的差别是盒子。",
            font=label_font, fill=(110, 110, 110))
     d.text((pad, H - 26),
            "红/绿粗框 = 该字体 FontMetrics(top+bottom)，即 includeFontPadding / Compose 用的盒；"
-           "灰虚线 = hhea 行盒；蓝点线 = " + ref_label + " 的 FontMetrics 盒。",
+           "灰虚线 = hhea 行盒。",
            font=label_font, fill=(110, 110, 110))
     os.makedirs(os.path.dirname(os.path.abspath(args.png)), exist_ok=True)
     img.save(args.png)
     print("[*] %s" % args.png)
     for label, path, _ in rows:
         i = load(path)
-        print("    %-12s hhea %.4f em  FontMetrics %.4f em (%.4f/-%.4f)  head=%s"
+        print("    %-12s hhea %.4f em  FontMetrics %.4f em (%.4f/-%.4f)"
               % (label, (i["asc"] - i["desc"] + i["gap"]) / i["upem"],
-                 i["top"] + i["bottom"], i["top"], i["bottom"], i["head"] if "head" in i else ""))
+                 i["top"] + i["bottom"], i["top"], i["bottom"]))
 
 
 if __name__ == "__main__":

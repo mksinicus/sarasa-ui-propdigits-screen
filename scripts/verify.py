@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""校验 patch_metrics.py 的产物：结构完整、校验和正确、VF 数据未动、行高已对齐。
+"""校验 patch_metrics.py 的产物：结构完整、校验和正确、VF 数据未动、head 墨迹盒已收紧。
 
 纯标准库即可做前两项；检测到 fonttools 时追加 VF 实例化轮廓比对（预览图由 preview.py 单独生成）。
 
@@ -8,16 +8,12 @@
     python scripts/verify.py ORIG_DIR OUT_DIR [--report out/metrics-report.md]
 """
 import argparse
-import hashlib
 import os
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import patch_metrics as pm
 import fontconfig
-
-ROBOTO = {"upem": 2048, "asc": 1900, "desc": -500, "gap": 0}
 
 
 def load(path):
@@ -30,10 +26,10 @@ def table_bytes(data):
     return tables
 
 
-def diff_tables(orig, patched, name, allow_name=False, ignore_tables=frozenset()):
+def diff_tables(orig, patched, allow_name=False):
     """返回 (ok, 报告行列表)。只允许 hhea / OS-2 / head（以及改名时的 name）有差异。"""
-    t0 = {k: v for k, v in table_bytes(orig).items() if k not in ignore_tables}
-    t1 = {k: v for k, v in table_bytes(patched).items() if k not in ignore_tables}
+    t0 = table_bytes(orig)
+    t1 = table_bytes(patched)
     lines = []
     ok = True
     if set(t0) != set(t1):
@@ -104,30 +100,6 @@ def head_box(data):
                 top=ymax / upem, bottom=-ymin / upem, height=(ymax - ymin) / upem)
 
 
-def reference_rows(cfg=None):
-    """Roboto / 文楷 / MiSans 等参照行，用于解释"同一段文字为何在原件上显得偏高偏挤"。"""
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    rows = []
-    specs = None
-    if cfg:
-        specs = cfg.get("verify", {}).get("reference_fonts")
-    if not specs:
-        specs = [
-            {"label": "Roboto（Google Fonts 可变字体）", "path": "assets/Roboto.ttf"},
-            {"label": "LXGW WenKai Screen（已修好的参照）", "path": "assets/LXGWWenKaiGBScreen.ttf"},
-        ]
-    for spec in specs:
-        label = spec.get("label")
-        p = fontconfig.resolve_path(spec.get("path"), cfg) if cfg else os.path.join(root, spec.get("path"))
-        if not p or not os.path.exists(p):
-            continue
-        with open(p, "rb") as f:
-            data = f.read()
-        _, _, lh = metrics_summary(data)
-        rows.append((label, lh, head_box(data)))
-    return rows
-
-
 def fm_check(ob, pb, min_em=1.0, max_em=1.6):
     """head 盒高必须明显变小、且只收紧不放宽；否则 includeFontPadding 只会更糟。"""
     a, b = head_box(ob), head_box(pb)
@@ -145,7 +117,7 @@ def fm_check(ob, pb, min_em=1.0, max_em=1.6):
     return ok, lines, a, b
 
 
-def fonttools_checks(orig_path, patched_path, sample, variation_changed=False):
+def fonttools_checks(orig_path, patched_path, sample):
     try:
         from fontTools.ttLib import TTFont
         from fontTools.varLib.instancer import instantiateVariableFont
@@ -167,16 +139,12 @@ def fonttools_checks(orig_path, patched_path, sample, variation_changed=False):
         ok = False
         lines.append("  ! glyph order 不一致")
     for tag in ("fvar", "MVAR", "gvar", "HVAR", "cmap", "name", "STAT", "GSUB", "GPOS"):
-        if variation_changed and tag in ("fvar", "STAT"):
-            continue
         if (tag in fo) != (tag in fp):
             ok = False
             lines.append("  ! 表 %s 存在性不同" % tag)
     axes_o = [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in fo["fvar"].axes]
     axes_p = [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in fp["fvar"].axes]
-    if variation_changed:
-        lines.append("  ok fvar 轴已按配置替换为参考字体数据 %s" % (axes_p,))
-    elif axes_o != axes_p:
+    if axes_o != axes_p:
         ok = False
         lines.append("  ! fvar 轴不同")
     else:
@@ -194,14 +162,8 @@ def fonttools_checks(orig_path, patched_path, sample, variation_changed=False):
 
     io_ = TTFont(orig_path, lazy=False)
     ip_ = TTFont(patched_path, lazy=False)
-    if variation_changed:
-        w_o = next(a for a in io_["fvar"].axes if a.axisTag == "wght").defaultValue
-        w_p = next(a for a in ip_["fvar"].axes if a.axisTag == "wght").defaultValue
-        instantiateVariableFont(io_, {"wght": w_o}, inplace=True, optimize=False)
-        instantiateVariableFont(ip_, {"wght": w_p}, inplace=True, optimize=False)
-    else:
-        instantiateVariableFont(io_, {"wght": 700}, inplace=True, optimize=False)
-        instantiateVariableFont(ip_, {"wght": 700}, inplace=True, optimize=False)
+    instantiateVariableFont(io_, {"wght": 700}, inplace=True, optimize=False)
+    instantiateVariableFont(ip_, {"wght": 700}, inplace=True, optimize=False)
     names = io_.getGlyphOrder()
     if names != ip_.getGlyphOrder():
         ok = False
@@ -264,7 +226,7 @@ def check_name_semantics(orig, patched, suffix):
     return ok, lines
 
 
-def check_family_semantics(orig, patched, family, allow_extra_name_ids=False):
+def check_family_semantics(orig, patched, family):
     """--set-family 语义校验：期望值由 patch_metrics.set_family_names 独立推导后逐条比对。"""
     def name_blob(data):
         t = table_bytes(data)["name"]
@@ -280,7 +242,7 @@ def check_family_semantics(orig, patched, family, allow_extra_name_ids=False):
     exp = {(pid, eid, lid, nid): pm.decode_name(pid, eid, raw)
            for pid, eid, lid, nid, raw in exp_records}
     old, new = recs(orig), recs(patched)
-    if not allow_extra_name_ids and (set(old) != set(new) or set(old) != set(exp)):
+    if set(old) != set(new) or set(old) != set(exp):
         return False, ["  ! name 记录集合不同"]
     lines, ok, shown = [], True, set()
     for key in sorted(old):
@@ -293,12 +255,8 @@ def check_family_semantics(orig, patched, family, allow_extra_name_ids=False):
         elif n != o and nid not in shown and key[2] == 0x409:
             shown.add(nid)
             lines.append("  ok nameID %-2d %r -> %r" % (nid, o, n))
-    minus = [t for t in new.values() if "Android" in t]
-    if minus:
-        ok = False
-        lines.append("  ! name 表仍含 Android 字样: %r" % minus[:3])
     if ok:
-        lines.append("  ok name 与 --set-family 推导一致（%d 条记录，%d 条被改名），无 Android 字样"
+        lines.append("  ok name 与 --set-family 推导一致（%d 条记录，%d 条被改名）"
                      % (len(old), len(shown)))
     return ok, lines
 
@@ -318,7 +276,6 @@ def main():
     ap.add_argument("--config", default=None, help="配置文档（TOML；默认仓库根 config.toml）")
     args = ap.parse_args()
     cfg = fontconfig.load(args.config) if (args.config or os.path.exists(fontconfig.DEFAULT_CONFIG)) else None
-    variation_on = bool((cfg or {}).get("variation", {}).get("enabled", False))
     head_min = (cfg or {}).get("verify", {}).get("head_box_min_em", 1.0)
     head_max = (cfg or {}).get("verify", {}).get("head_box_max_em", 1.6)
 
@@ -349,11 +306,7 @@ def main():
         print("=== %s" % label)
         ob, pb = load(o), load(p)
         allow_name = bool(args.rename_suffix or args.set_family)
-        ignore = {"fvar", "STAT", "avar"} if variation_on else frozenset()
-        if variation_on and (cfg or {}).get("variation", {}).get("bake_axis", False):
-            ignore = set(ignore) | {"glyf", "gvar", "HVAR", "MVAR", "VVAR", "loca",
-                                  "GDEF", "GPOS", "GSUB"}
-        ok1, dlines = diff_tables(ob, pb, label, allow_name, ignore_tables=ignore)
+        ok1, dlines = diff_tables(ob, pb, allow_name)
         bad = check_checksums(pb)
         ok2 = not bad
         mo, uo, lo_ = metrics_summary(ob)
@@ -363,13 +316,11 @@ def main():
         print("  行高: %.5f em -> %.5f em" % (lo_, lp))
         ok5, hlines, box_o, box_p = fm_check(ob, pb, head_min, head_max)
         print("\n".join(hlines))
-        ok3, tlines = fonttools_checks(o, p, ["A", "0", "中", "文", "a", "g", "行"],
-                                       variation_changed=variation_on)
+        ok3, tlines = fonttools_checks(o, p, ["A", "0", "中", "文", "a", "g", "行"])
         print("\n".join(tlines))
         nlines, ok4 = [], True
         if args.set_family:
-            ok4, nlines = check_family_semantics(ob, pb, args.set_family,
-                                                 allow_extra_name_ids=variation_on)
+            ok4, nlines = check_family_semantics(ob, pb, args.set_family)
             print("\n".join(nlines))
         elif args.rename_suffix:
             ok4, nlines = check_name_semantics(ob, pb, args.rename_suffix)
@@ -391,17 +342,6 @@ def main():
                    % (box_o["height"], box_p["height"]),
                    "", "结构校验: " + ("通过" if ok1 and ok2 else "失败"), ""]
         report += ["- " + l.strip() for l in dlines + hlines + tlines + nlines] + [""]
-
-    refs = reference_rows(cfg)
-    if refs:
-        report += ["## FontMetrics 参照", "",
-                   "| 字体 | 行高 (hhea) | top | bottom | top+bottom |", "| --- | --- | --- | --- | --- |"]
-        for label, lh, box in refs:
-            report.append("| %s | %.4f | %.4f | %.4f | %.4f |"
-                          % (label, lh, box["top"], box["bottom"], box["height"]))
-            print("  参照 %-32s 行高 %.4f  top %.4f  bottom %.4f  盒高 %.4f em"
-                  % (label, lh, box["top"], box["bottom"], box["height"]))
-        report.append("")
 
     report += ["## 结论", "", "补丁通过全部校验。" if all_ok else "存在失败项，见上。", ""]
     if args.report:
